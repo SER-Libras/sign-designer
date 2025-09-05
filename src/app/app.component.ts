@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ViewChildren, ElementRef, HostListener, Renderer2, ChangeDetectorRef, QueryList, isDevMode } from '@angular/core';
+import { Component, OnInit, ViewChild, ViewChildren, ElementRef, HostListener, Renderer2, ChangeDetectorRef, QueryList, isDevMode, Inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import interact from 'interactjs';
 import { GraphemesService } from './services/graphemes/graphemes.service';
@@ -15,11 +15,10 @@ import { AddMenuComponent } from './components/add-menu/add-menu.component';
 import { ThemeService } from './services/theme.service';
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [RouterOutlet, CommonModule, AddTypeComponent, AddMenuComponent],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+    selector: 'app-root',
+    imports: [RouterOutlet, CommonModule, AddTypeComponent, AddMenuComponent],
+    templateUrl: './app.component.html',
+    styleUrl: './app.component.scss'
 })
 export class AppComponent implements OnInit { 
   private static readonly HOLD_THRESHOLD_MS: number = 500;

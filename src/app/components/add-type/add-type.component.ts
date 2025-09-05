@@ -4,11 +4,10 @@ import { AddMenuComponent } from "../add-menu/add-menu.component";
 import { ThemeService } from '../../services/theme.service';
 
 @Component({
-  selector: 'app-add-type',
-  standalone: true,
-  imports: [CommonModule, AddMenuComponent],
-  templateUrl: './add-type.component.html',
-  styleUrl: './add-type.component.scss'
+    selector: 'app-add-type',
+    imports: [CommonModule, AddMenuComponent],
+    templateUrl: './add-type.component.html',
+    styleUrl: './add-type.component.scss'
 })
 
 export class AddTypeComponent {
@@ -17,7 +16,7 @@ export class AddTypeComponent {
   @ViewChild('addTypeMenu') addTypeMenu!: ElementRef;
 
 
-  constructor(protected themeService: ThemeService, private cdr: ChangeDetectorRef, private renderer2: Renderer2) { }
+  constructor(protected themeService: ThemeService, private cdr: ChangeDetectorRef) { }
 
   ngOnInit() {
     this.addTypeMenuStyle.width = this.width;
