@@ -1,0 +1,54 @@
+.add-menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 0.5rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    width: calc(100% - 1rem);
+    max-height: 100%;
+    border-radius: 0.25rem;
+    box-shadow: rgba(0, 0, 0, 0.2) 0px 3px 1px -2px, rgba(0, 0, 0, 0.14) 0px 2px 2px 0px, rgba(0, 0, 0, 0.12) 0px 1px 5px 0px;
+    
+    background-color: white;
+    
+    @media (prefers-color-scheme: dark) {
+        scrollbar-color: #7b7b7b #303030;
+        background-color: #303030;
+    }
+}
+
+.add-menu-item {
+    width: 100%;
+    height: 0;
+    padding-top: 100%; // This creates a square aspect ratio
+    position: relative;
+}
+
+.add-menu-item img {
+    top: 0.25rem;
+    left: 0.25rem;
+    width: calc(100% - 0.5rem);
+    height: calc(100% - 0.5rem);
+}
+
+.add-menu-item button {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: transparent;
+    border-radius: 1rem;
+    
+    border: 2px solid #202020;
+
+    @media (prefers-color-scheme: dark) {
+        border: 2px solid #7b7b7b;
+        
+    }
+}
+
+.add-menu-item button:focus {
+    border: 2px solid #555555;
+}
