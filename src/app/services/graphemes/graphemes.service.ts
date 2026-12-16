@@ -262,8 +262,8 @@ export class GraphemesService {
             break;
           case 'plane':
             streamsArray = this.planeStreams;
-            path = '../assets/light/params/planeCompiled.svg';
-            id = 0; // There is only one plane grapheme, so there is no id, use 0 to us the first element of the array.
+            path = '../assets/light/params/plane.svg';
+            id = 0; // There is only one plane grapheme, so there is no id, use 0 to use the first element of the array.
             break;
           case 'attach':
             streamsArray = this.attachStreams;
@@ -271,8 +271,8 @@ export class GraphemesService {
             break;
           case 'head':
             streamsArray = this.headStreams;
-            path = `../assets/light/params/headCompiled.svg`;
-            id = 0; // There is only one head grapheme, so there is no id, use 0 to us the first element of the array.
+            path = `../assets/light/params/head.svg`;
+            id = 0; // There is only one head grapheme, so there is no id, use 0 to use the first element of the array.
             break;
           default:
             throw new Error(`Invalid grapheme type: ${type}`);

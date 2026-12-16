@@ -49,6 +49,7 @@
     }
 }
 
-.add-menu-item button:focus {
-    border: 2px solid #555555;
+.add-menu-item:focus-within button {
+    outline: 2px solid #202020;
+    border-radius: 1rem;
 }

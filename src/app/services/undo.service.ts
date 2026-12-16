@@ -11,12 +11,14 @@ export class UndoService {
   private undoStack: Action[][] = [];
   private redoStack: Action[][] = [];
   private dirty: boolean = false;
+  private actionsSinceSave: number = 0;
 
   public push(action: Action[]): void {
     if (action.length > 0) {
       this.undoStack.push(action);
       this.redoStack = [];
       this.markDirty();
+      this.actionsSinceSave++;
     }
   }
 
@@ -24,6 +26,13 @@ export class UndoService {
     const action = this.undoStack.pop();
     if (action) {
       this.redoStack.push(action);
+
+      this.actionsSinceSave--;
+      if (this.actionsSinceSave === 0) {
+        this.markNotDirty();
+      } else {
+        this.markDirty();
+      }
     }
 
     return action;
@@ -33,6 +42,13 @@ export class UndoService {
     const action = this.redoStack.pop();
     if (action) {
       this.undoStack.push(action);
+
+      this.actionsSinceSave++;
+      if (this.actionsSinceSave === 0) {
+        this.markNotDirty();
+      } else {
+        this.markDirty();
+      }
     }
 
     return action;
@@ -70,6 +86,7 @@ export class UndoService {
       this.titleService.setTitle(this.titleService.getTitle().replace(/\*+$/, ''));
       
       this.dirty = false;
+      this.actionsSinceSave = 0;
     }
   }
 }

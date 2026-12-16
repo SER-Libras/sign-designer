@@ -143,7 +143,7 @@
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    border-radius: calc(0.5rem - 2px) 0 0 calc(0.5rem - 2px);
+    border-radius: calc(0.5rem - 3px) 0 0 calc(0.5rem - 3px);
     border-right: 2px solid #7b7b7b;
     
     background-color: white;
@@ -203,6 +203,10 @@
     font-size: 1rem;
     margin-right: 0.125rem;
     cursor: ew-resize;
+}
+
+.panel-layer-field:first-child {
+    margin-left: -0.0625rem;
 }
 
 .panel-layer-field:focus-within {
@@ -272,7 +276,7 @@
 }
 
 .panel-layer-button:last-child {
-    margin-right: 0;
+    margin-right: -0.0625rem;
 }
 
 .panel-resize-border {
@@ -371,29 +375,48 @@
 
 .grapheme-center {
     position: absolute;
-    z-index: 5;
-    width: 1rem;
-    height: 1rem;
+    z-index: 7;
+    width: 1.375rem;
+    height: 1.375rem;
+}
+.x-axis-primary, .x-axis-secondary, .y-axis-primary, .y-axis-secondary {
+    position: absolute;
+    z-index: 8;
 }
 
-.x-axis {
-    position: absolute;
-    z-index: 1;
+.x-axis-primary, .x-axis-secondary {
     width: 100%;
     height: 2px;
+}
+
+.y-axis-primary, .y-axis-secondary {
+    width: 2px;
+    height: 100%;
+}
+
+.x-axis-primary {
     background-color: #ff0000;
 }
 
-.y-axis {
-    position: absolute;
-    z-index: 1;
-    height: 100%;
-    width: 2px;
+.x-axis-secondary {
+    background-color: #df0000;
+}
+
+.y-axis-primary {
     background-color: #00ff00;
+}
+
+.y-axis-secondary {
+    background-color: #00df00;
 }
 
 .rotation-line {
     position: absolute;
     z-index: 6;
     transform-origin: 0px 0px;
+}
+
+.rotation-cursor {
+    position: absolute;
+    z-index: 6;
 }

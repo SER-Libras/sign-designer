@@ -12,7 +12,7 @@ export class PlaneGrapheme extends Grapheme {
             'Plano',
             deleted,
             -1,
-            '',
+            '/params/plane.svg',
             {'top': '0', 'left': '0'},
             locked,
             round ? Math.round(x) : x,
@@ -43,8 +43,6 @@ export class PlaneGrapheme extends Grapheme {
             'transform': `scale(1)`,
             'transform-origin': `${offset.x}px ${offset.y}px`,
         }
-
-        this.src = `/params/planeCompiled.svg`;
 
         this.offsetX = offset.x;
         this.offsetY = offset.y;
@@ -80,7 +78,7 @@ export class PlaneGrapheme extends Grapheme {
     // Rotates the grapheme to an angle, returns the residue from rounding.
     public setRotation(angle: number, round: boolean = true, clamp: boolean = true): number {
         if (clamp) {
-            angle = angle % 360;
+            angle = (angle + 360) % 360;
         }
 
         this.rotation = round ? Math.round(angle) : angle;

@@ -101,7 +101,7 @@ export class MovementGrapheme extends Grapheme {
     // Rotates the grapheme to an angle, returns the residue from rounding.
     public setRotation(angle: number, round: boolean = true, clamp: boolean = true): number {
         if (clamp) {
-            angle = angle % 360;
+            angle = (angle + 360) % 360;
         }
 
         this.rotation = round ? Math.round(angle) : angle;

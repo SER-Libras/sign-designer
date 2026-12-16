@@ -14,7 +14,7 @@ export class HeadGrapheme extends Grapheme {
             'Cabeça',
             deleted,
             -1,
-            '/params/headCompiled.svg',
+            '/params/head.svg',
             {'top': '0', 'left': '0'},
             locked,
             round ? Math.round(x) : x,

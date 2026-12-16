@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { AddTypeComponent } from './components/add-type/add-type.component';
 import { AddMenuComponent } from './components/add-menu/add-menu.component';
 import { ThemeService } from './services/theme.service';
+import { ShortcutsService } from './services/shortcuts.service';
 
 @Component({
     selector: 'app-root',
@@ -25,8 +26,15 @@ export class AppComponent implements OnInit {
   private static readonly MAX_SCALE: number = 1000.0;
   private static readonly MIN_SCALE: number = 0.001;
   private static readonly MIN_PANEL_SIZE: number = 10;
+  private static readonly ROTATION_CURSOR_SIZE_PX: number = 49;
   private static readonly UNROTATABLE_ERROR_MESSAGE: string = 'Only handconf, movement, and plane graphemes can be rotated.'
   private static readonly UNFLIPPABLE_ERROR_MESSAGE: string = 'Only handconf and movement graphemes can be flipped.'
+  private static readonly INVALID_FIELD_ERROR_MESSAGE: string = 'Invalid layer field input.';
+
+  protected readonly LIGHT_THEME_FILL_COLOR: string = '#000000';
+  protected readonly LIGHT_THEME_OUTLINE_COLOR: string = '#ffffff';
+  protected readonly DARK_THEME_FILL_COLOR: string = '#e5e5e5';
+  protected readonly DARK_THEME_OUTLINE_COLOR: string = '#121212';
 
   @ViewChild('designerCanvas') designerCanvas!: ElementRef;
   @ViewChild('addGraphemeButton') addGraphemeButton!: ElementRef;
@@ -35,7 +43,7 @@ export class AppComponent implements OnInit {
   @ViewChild('mainSelectionBoundingBox') mainSelectionBoundingBox!: ElementRef;
   @ViewChild('addAttachToolbarButton') addAttachToolbarButton!: ElementRef;
   @ViewChildren('panelLayerAddAttachButton') panelLayerAddAttachButtons!: QueryList<ElementRef>;
-  @HostListener('window:resize', ['$event'])
+  @HostListener('window:resize')
   onResize() {
     this.renderUI();
     
@@ -48,6 +56,10 @@ export class AppComponent implements OnInit {
     this.panCanvasCenterTo(this.canvasCenterX, this.canvasCenterY);
     
     this.renderAllGraphemes();
+
+    if (this.rotating) {
+      this.renderRotationIndicators();
+    }
   }
 
   protected mainSelection: number = -1;
@@ -61,6 +73,7 @@ export class AppComponent implements OnInit {
   private preferredPanelSize: number = NaN;
   protected panelHidden: boolean = false;
   protected rotating: boolean = false;
+  protected showRotationCursor: boolean = false;
   private actions: Action[] = [];
   protected addGraphemeMenuOpen: boolean = false;
   private addGraphemeMenuInteraction: 'keyboard' | 'button' = 'button';
@@ -70,10 +83,29 @@ export class AppComponent implements OnInit {
   protected draggingLayerField: boolean = false;
   protected addAttachMenuHeight: number = NaN;
 
-  constructor(protected graphemesService: GraphemesService, private undoService: UndoService, private exportService: ExportService, protected themeService: ThemeService, private renderer2: Renderer2, private cdr: ChangeDetectorRef) { }
+  // TEMPORARY: To be replaced by the proper setting when settings are implemented.
+  private allowCursorReplacement: boolean = true;
+
+  constructor(protected graphemesService: GraphemesService, private undoService: UndoService, private exportService: ExportService, protected themeService: ThemeService, private shortcutsService: ShortcutsService, private renderer2: Renderer2, private cdr: ChangeDetectorRef) { }
 
   ngOnInit() {
     if (typeof document !== 'undefined') { // Don't run client code on the server.
+      if (window.innerHeight > window.innerWidth) {
+        this.preferredPanelSize = window.innerHeight * 0.4;
+      } else {
+        this.preferredPanelSize = window.innerWidth * 0.3;
+      }
+      
+      this.renderUI();
+      this.adaptCanvasToView();
+      
+      this.graphemesService.addHandconfGrapheme(12, 0, 0);
+      this.selectOnlyLastGrapheme();
+
+      this.lookAtGrapheme(this.mainSelection, false);
+      
+      this.renderAllGraphemes();
+      
       // Prevent the context menu from appearing when right clicking on the canvas.
       this.unlisteners.push(this.renderer2.listen('window', 'contextmenu', (event) => {
         event.preventDefault();
@@ -197,6 +229,9 @@ export class AppComponent implements OnInit {
                 }
                 
                 this.renderGrapheme(currentInteraction);
+              } else {
+                this.attachSelection = -1;
+                this.renderGrapheme(currentInteraction);
               }
             } else {
               // Deselect the attach selection if the user clicks on a grapheme that is not an attach.
@@ -217,23 +252,14 @@ export class AppComponent implements OnInit {
         event.preventDefault();
       }).gesturable({
         listeners: {
-          start: (event) => {
-            scaleCenter = this.clientCoordinatesToGraphemeCoordinates(event.clientX, event.clientY);
-          },
+          // Zoom with pinch gesture and pan with two fingers.
           move: (event) => {
             if (!dragging) {
               this.panCanvas(event.dx / this.scale, event.dy / this.scale);
-
-              this.zoomGraphemeCoordinates(1 + event.ds, scaleCenter.x, scaleCenter.y);
-
+              this.zoomClientCoordinates(1 + event.ds, event.clientX, event.clientY);
+              
               this.renderAllGraphemes();
             }
-          
-            event.preventDefault();
-            event.stopPropagation();
-          },
-          end: (event) => {
-            scaleCenter = {x: NaN, y: NaN};
           }
         }
       })
@@ -248,6 +274,12 @@ export class AppComponent implements OnInit {
           start: (event) => {
             dragging = true;
             this.rotating = true;
+
+            // HACK: For some reason interactjs does not expose the pointerType property in the event, so it is accessed
+            // through the private _interaction property instead.
+            if (!(event._interaction.pointerType === 'touch')) {
+              this.useRotationCursor();
+            }
 
             this.actions = [];
             
@@ -276,7 +308,7 @@ export class AppComponent implements OnInit {
             */
             initialCursorAngle = Math.atan2(event.clientY - rotationCenter.y, event.clientX - rotationCenter.x) * 180 / Math.PI;
 
-            this.renderRotationLine(event.clientX, event.clientY, rotationCenter.x, rotationCenter.y);
+            this.renderRotationIndicators();
 
             this.rotationSnapKeyDownUnlistener = this.renderer2.listen('document', 'keydown', (event) => {
               this.keyDownRotationHandler(event, initialCursorAngle, rotationCenter);
@@ -326,13 +358,19 @@ export class AppComponent implements OnInit {
               this.renderGrapheme(action.index);
             });
 
-            this.renderRotationLine(event.clientX, event.clientY, rotationCenter.x, rotationCenter.y);
+            this.renderRotationIndicators();
 
             event.stopPropagation();
           },
           end: (event) => {
             dragging = false;
             this.rotating = false;
+            
+            // HACK: For some reason interactjs does not expose the pointerType property in the event, so it is accessed
+            // through the private _interaction property instead.
+            if (!(event._interaction.pointerType === 'touch')) {
+              this.resetRotationCursor();
+            }
 
             this.actions.forEach(action => {
               if ('oldAngle' in action.data) {
@@ -785,8 +823,7 @@ export class AppComponent implements OnInit {
   protected allowYMotion: boolean = true;
   private unconstrainedX: number = 0;
   private unconstrainedY: number = 0;
-  protected xAxisStyle: XAxisStyle = { 'top': '0px' };
-  protected yAxisStyle: YAxisStyle = { 'left': '0px' };
+  protected axisLines: AxisLine[] = [];
   protected keyboardTransformMode: boolean = false;
   protected keyboardMoving: boolean = false;
   protected keyboardRotating: boolean = false;
@@ -794,65 +831,39 @@ export class AppComponent implements OnInit {
   private rotationSnapKeyUpUnlistener: (() => void) | null = null;
 
   ngAfterViewInit() {
-    if (typeof document !== 'undefined') {
-      if (window.innerHeight > window.innerWidth) {
-        this.preferredPanelSize = window.innerHeight * 0.4;
-      } else {
-        this.preferredPanelSize = window.innerWidth * 0.3;
-      }
-      
-      this.renderUI();
-      this.adaptCanvasToView();
-      
-      this.graphemesService.addHandconfGrapheme(12, 0, 0);
-      this.selectOnlyLastGrapheme();
-
-      this.lookAtGrapheme(this.mainSelection, false);
-    }
-
-    this.renderAllGraphemes();
-
-    const wheelHandler = (event: WheelEvent) => {
-      // Do not modify the wheel event if an add menu is open.
-      if (!this.addGraphemeMenuOpen && !this.addAttachMenuOpen) {
-        if (this.clientCoordinateOverCanvas(event.clientX, event.clientY)) {
-          // Zoom with mouse wheel while holding ctrl.
-          if (event.ctrlKey || event.metaKey) {
-            this.zoomClientCoordinates(event.deltaY > 0 ? 0.95 : 1.05, event.clientX, event.clientY);
-            this.renderAllGraphemes();
-          // Pan horizontally with mouse wheel while holding shift.
-          } else if (event.shiftKey) {
-            this.panCanvas(-event.deltaY / this.scale, 0);
-            this.renderAllGraphemes();
-          // Pan with mouse wheel; two-finger motion on a touchpad may cause horizontal or vertical panning, a scroll
-          // wheel will only pan vertically.
-          } else {
-            this.panCanvas(-event.deltaX / this.scale, -event.deltaY / this.scale);
-            
-            this.renderAllGraphemes();
-          }
-
-          event.preventDefault();
-        }
-      }
-    };
-
     if (typeof document !== 'undefined') { // Don't run the interact code on the server.
+      this.unlisteners.push(this.renderer2.listen('document', 'wheel', (event: WheelEvent) => {
+        // Do not modify the wheel event if an add menu is open.
+        if (!this.addGraphemeMenuOpen && !this.addAttachMenuOpen) {
+          if (this.clientCoordinateOverCanvas(event.clientX, event.clientY)) {
+            // Zoom with mouse wheel while holding ctrl.
+            if (event.ctrlKey || event.metaKey) {
+              this.zoomClientCoordinates(event.deltaY > 0 ? 0.95 : 1.05, event.clientX, event.clientY);
+              this.renderAllGraphemes();
+            // Pan horizontally with mouse wheel while holding shift.
+            } else if (event.shiftKey) {
+              this.panCanvas(-event.deltaY / this.scale, 0);
+              this.renderAllGraphemes();
+            // Pan with mouse wheel; two-finger motion on a touchpad may cause horizontal or vertical panning, a scroll
+            // wheel will only pan vertically.
+            } else {
+              this.panCanvas(-event.deltaX / this.scale, -event.deltaY / this.scale);
+              
+              this.renderAllGraphemes();
+            }
 
-      // The native API has to be used since the renderer2 doesn't support the { passive: false } option.
-      // The { passive: false } option is needed since scroll events are not passive by default and the browser won't
-      // allow preventDefault() to be called on them unless the option is set.
-      document?.addEventListener('wheel', wheelHandler, { passive: false });
-      this.unlisteners.push(() => {
-        document?.removeEventListener('wheel', wheelHandler);
-      });
+            event.preventDefault();
+          }
+        }
+      },
+      { passive: false }));
 
       // Pan with middle mouse button
       let isScrollHoldPanning = false;
       let startX = 0;
       let startY = 0;
 
-      this.unlisteners.push(this.renderer2.listen('document', 'mousedown', (event) => {
+      this.unlisteners.push(this.renderer2.listen('document', 'pointerdown', (event) => {
         // Close the add menus when clicking outside of them.
         if (event.button === 0) {
           if (this.addGraphemeMenuOpen) {
@@ -876,14 +887,29 @@ export class AppComponent implements OnInit {
               this.closeAddAttachMenu();
             }
           }
-        } else if (event.button === 1) { // Middle mouse button
+        }
+      }));
+
+      // Middle mouse button handling is done in the mousedown listener rather than the pointerdown listener since
+      // pointerdown doesn't seem to fire with the middle mouse button.
+      this.unlisteners.push(this.renderer2.listen('document', 'mousedown', (event) => {
+        // Pan with middle mouse button
+        if (event.button === 1) { // Middle mouse button
           // Check if the mouse is inside the canvas
-          if (this.clientCoordinateOverCanvas(event.clientX, event.clientY)) {
-            
+          if (this.clientCoordinateOverCanvas(event.clientX, event.clientY)) {  
             isScrollHoldPanning = true;
             startX = event.clientX;
             startY = event.clientY;
             event.preventDefault();
+          }
+        }
+      }));
+
+      this.unlisteners.push(this.renderer2.listen('document', 'mouseup', (event) => {
+        // Stop panning when releasing middle mouse button
+        if (event.button === 1) {
+          if (isScrollHoldPanning) {
+            isScrollHoldPanning = false;
           }
         }
       }));
@@ -907,10 +933,12 @@ export class AppComponent implements OnInit {
 
         // Rotation initiated by pressing the R key
         if (this.keyboardRotating) {
-          const rotationCenter = this.graphemeCoordinatesToClientCoordinates(this.graphemesService.graphemes[this.mainSelection].x, this.graphemesService.graphemes[this.mainSelection].y);
+          // HACK: interactjs interferes with the cursor when rotation is initiated with the cursor over a grapheme, so
+          // the rotation cursor is set here on every move to make the OS cursor properly hidden in these cases.
+          this.useRotationCursor();
           
+          const rotationCenter = this.graphemeCoordinatesToClientCoordinates(this.graphemesService.graphemes[this.mainSelection].x, this.graphemesService.graphemes[this.mainSelection].y);
           const angle = Math.atan2(this.mouseY - rotationCenter.y, this.mouseX - rotationCenter.x) * 180 / Math.PI;
-
           const angleDelta = angle - initialCursorAngle;
 
           this.actions.forEach(action => {
@@ -947,7 +975,7 @@ export class AppComponent implements OnInit {
             }
           });
 
-          this.renderRotationLine(this.mouseX, this.mouseY, rotationCenter.x, rotationCenter.y);
+          this.renderRotationIndicators();
         }
 
         if (this.keyboardMoving) {
@@ -963,14 +991,7 @@ export class AppComponent implements OnInit {
         }
       }));
 
-      this.unlisteners.push(this.renderer2.listen('document', 'mouseup', (event) => {
-        // Stop panning when releasing middle mouse button
-        if (event.button === 1) {
-          if (isScrollHoldPanning) {
-            isScrollHoldPanning = false;
-          }
-        }
-
+      this.unlisteners.push(this.renderer2.listen('document', 'pointerup', (event) => {
         if (this.keyboardRotating) {
           // Cancel the rotation when pressing the right mouse button.
           if (event.button === 2) {
@@ -1004,434 +1025,434 @@ export class AppComponent implements OnInit {
         }
       }));
 
-      this.unlisteners.push(this.renderer2.listen('document', 'keyup', (event) => {
-        if (event.target === document.body) {
-          // Move with G and M.
-          if (event.key === 'g' || event.key === 'G' || event.key === 'm' || event.key === 'M') {
-            if (this.selectedGraphemes.length > 0) {
-              if (this.keyboardRotating) {
-                this.cancelKeyboardRotation();
-              }
-              
-              this.keyboardTransformMode = true;
-              this.keyboardMoving = true;
+      this.shortcutsService.register('move', (event: KeyboardEvent) => {
+        if (this.selectedGraphemes.length > 0) {
+          if (this.keyboardRotating) {
+            this.cancelKeyboardRotation();
+          }
+          
+          this.keyboardTransformMode = true;
+          this.keyboardMoving = true;
 
+          this.allowXMotion = true;
+          this.allowYMotion = true;
+          this.axisLines = [];
+
+          initialX = this.mouseX;
+          initialY = this.mouseY;
+
+          this.actions = [];
+
+          this.selectedGraphemes.forEach(selectedGrapheme => {
+            this.actions.push({
+              index: selectedGrapheme,
+              type: 'move',
+              data: {
+                fromX: this.graphemesService.graphemes[selectedGrapheme].x,
+                fromY: this.graphemesService.graphemes[selectedGrapheme].y,
+                toX: NaN,
+                toY: NaN
+              }
+            });
+          });
+        }
+      });
+
+      this.shortcutsService.register('constrainX', (event: KeyboardEvent) => {      
+        if (this.keyboardTransformMode) {
+          if (this.keyboardMoving) {
+            // Constrain the movement to the X axis when pressing the X key when movement is unconstrained.
+            if (this.allowXMotion && this.allowYMotion) {
+              this.allowXMotion = true;
+              this.allowYMotion = false;
+            // Unconstrain movement when pressing the X key when movement is constrained to the X axis.
+            } else if (this.allowXMotion && !this.allowYMotion) {
               this.allowXMotion = true;
               this.allowYMotion = true;
-
-              initialX = this.mouseX;
-              initialY = this.mouseY;
-
-              this.actions = [];
-
-              this.selectedGraphemes.forEach(selectedGrapheme => {
-                this.actions.push({
-                  index: selectedGrapheme,
-                  type: 'move',
-                  data: {
-                    fromX: this.graphemesService.graphemes[selectedGrapheme].x,
-                    fromY: this.graphemesService.graphemes[selectedGrapheme].y,
-                    toX: NaN,
-                    toY: NaN
-                  }
-                });
-              });
+            // Constrain movement to the X axis when pressing the Z key when movement is constrained to the Y axis.
+            } else if (!this.allowXMotion && this.allowYMotion) {
+              this.allowXMotion = true;
+              this.allowYMotion = false;
             }
-          // Constrain movement to the X axis when pressing the X key.
-          } else if (event.key === 'x' || event.key === 'X') {
-            if (this.keyboardTransformMode) {
-              if (this.keyboardMoving) {
-                // Constrain the movement to the X axis when pressing the X key when movement is unconstrained.
-                if (this.allowXMotion && this.allowYMotion) {
-                  this.allowXMotion = true;
-                  this.allowYMotion = false;
-                // Unconstrain movement when pressing the X key when movement is constrained to the X axis.
-                } else if (this.allowXMotion && !this.allowYMotion) {
-                  this.allowXMotion = true;
-                  this.allowYMotion = true;
-                // Constrain movement to the X axis when pressing the Z key when movement is constrained to the Y axis.
-                } else if (!this.allowXMotion && this.allowYMotion) {
-                  this.allowXMotion = true;
-                  this.allowYMotion = false;
-                }
 
-                this.actions.forEach(action => {
-                  this.moveGraphemeWithConstraints(action, this.mouseX - initialX, this.mouseY - initialY);
-                  this.renderGrapheme(action.index);
-                });
-              }
+            this.actions.forEach(action => {
+              this.moveGraphemeWithConstraints(action, this.mouseX - initialX, this.mouseY - initialY);
+              this.renderGrapheme(action.index);
+            });
+          }
+        }
+      });
+
+      this.shortcutsService.register('constrainY', (event: KeyboardEvent) => {
+        if (this.keyboardTransformMode) {
+          if (this.keyboardMoving) {
+            // Constrain the movement to the Y axis when pressing the Y key when movement is unconstrained.
+            if (this.allowXMotion && this.allowYMotion) {
+              this.allowXMotion = false;
+              this.allowYMotion = true;
+            // Constrain movement to the Y axis when pressing the Y key when movement is constrained to the X axis.
+            } else if (this.allowXMotion && !this.allowYMotion) {
+              this.allowXMotion = false;
+              this.allowYMotion = true;
+            // Unconstrain movement when pressing the Y key when movement is constrained to the Y axis.
+            } else if (!this.allowXMotion && this.allowYMotion) {
+              this.allowXMotion = true;
+              this.allowYMotion = true;
             }
-          // Constrain movement to the Y axis when pressing the Y key.
-          } else if (event.key === 'y' || event.key === 'Y') {
-            if (this.keyboardTransformMode) {
-              if (this.keyboardMoving) {
-                // Constrain the movement to the Y axis when pressing the Y key when movement is unconstrained.
-                if (this.allowXMotion && this.allowYMotion) {
-                  this.allowXMotion = false;
-                  this.allowYMotion = true;
-                // Constrain movement to the Y axis when pressing the Y key when movement is constrained to the X axis.
-                } else if (this.allowXMotion && !this.allowYMotion) {
-                  this.allowXMotion = false;
-                  this.allowYMotion = true;
-                // Unconstrain movement when pressing the Y key when movement is constrained to the Y axis.
-                } else if (!this.allowXMotion && this.allowYMotion) {
-                  this.allowXMotion = true;
-                  this.allowYMotion = true;
-                }
 
-                this.actions.forEach(action => {
-                  this.moveGraphemeWithConstraints(action, this.mouseX - initialX, this.mouseY - initialY);
-                  this.renderGrapheme(action.index);
-                });
-              }
-            }
-          // Rotate with the R key.
-          } else if (event.key === 'r' || event.key === 'R') {
-            if (this.selectedGraphemes.length > 0 &&
-            !this.rotating &&
-            this.graphemesService.graphemes[this.mainSelection].rotatable
-            ) {
-              if (this.keyboardMoving) {
-                this.cancelKeyboardMoving();
-              }
-              
-              this.keyboardTransformMode = true;
-              this.keyboardRotating = true;
-              this.rotating = true;
+            this.actions.forEach(action => {
+              this.moveGraphemeWithConstraints(action, this.mouseX - initialX, this.mouseY - initialY);
+              this.renderGrapheme(action.index);
+            });
+          }
+        }
+      });
 
-              this.actions = [];
+      this.shortcutsService.register('rotate', (event: KeyboardEvent) => {
+        if (this.selectedGraphemes.length > 0 &&
+        !this.rotating &&
+        this.graphemesService.graphemes[this.mainSelection].rotatable
+        ) {
+          if (this.keyboardMoving) {
+            this.cancelKeyboardMoving();
+          }
+          
+          this.keyboardTransformMode = true;
+          this.keyboardRotating = true;
+          this.rotating = true;
+          this.useRotationCursor();
 
-              const rotationCenter = this.graphemeCoordinatesToClientCoordinates(this.graphemesService.graphemes[this.mainSelection].x, this.graphemesService.graphemes[this.mainSelection].y);
+          this.actions = [];
 
-              initialCursorAngle = Math.atan2(this.mouseY - rotationCenter.y, this.mouseX - rotationCenter.x) * 180 / Math.PI;
+          const rotationCenter = this.graphemeCoordinatesToClientCoordinates(this.graphemesService.graphemes[this.mainSelection].x, this.graphemesService.graphemes[this.mainSelection].y);
 
-              this.renderRotationLine(this.mouseX, this.mouseY, rotationCenter.x, rotationCenter.y);
+          initialCursorAngle = Math.atan2(this.mouseY - rotationCenter.y, this.mouseX - rotationCenter.x) * 180 / Math.PI;
 
-              this.selectedGraphemes.forEach(selectedGrapheme => {
-                if (this.graphemesService.graphemes[selectedGrapheme].rotatable) {
-                  this.actions.push({
-                    index: selectedGrapheme,
-                    type: 'changeAngle',
-                    data: {
-                      oldAngle: this.graphemesService.graphemes[selectedGrapheme].rotation,
-                      newAngle: NaN
-                    }
-                  });
+          this.renderRotationIndicators();
+
+          this.selectedGraphemes.forEach(selectedGrapheme => {
+            if (this.graphemesService.graphemes[selectedGrapheme].rotatable) {
+              this.actions.push({
+                index: selectedGrapheme,
+                type: 'changeAngle',
+                data: {
+                  oldAngle: this.graphemesService.graphemes[selectedGrapheme].rotation,
+                  newAngle: NaN
                 }
               });
-
-              this.rotationSnapKeyDownUnlistener = this.renderer2.listen('document', 'keydown', (event) => {
-                this.keyDownRotationHandler(event, initialCursorAngle, rotationCenter);
-              });
-    
-              this.rotationSnapKeyUpUnlistener = this.renderer2.listen('document', 'keyup', (event) => {
-                this.keyUpRotationHandler(event, initialCursorAngle, rotationCenter);
-              });
             }
-          // Flip with the F key.
-          } else if (event.key == 'f' || event.key == 'F') {
-            this.flipSelectedGraphemesWithUndo();
+          });
 
-            this.renderAllGraphemes();
-          // Lock with the L key.
-          } else if (event.key == 'l' || event.key == 'L') {
-            this.actions = [];
+          this.rotationSnapKeyDownUnlistener = this.renderer2.listen('document', 'keydown', (event) => {
+            this.keyDownRotationHandler(event, initialCursorAngle, rotationCenter);
+          });
 
-            const newLock = this.graphemesService.graphemes[this.mainSelection].toggleLocked();
+          this.rotationSnapKeyUpUnlistener = this.renderer2.listen('document', 'keyup', (event) => {
+            this.keyUpRotationHandler(event, initialCursorAngle, rotationCenter);
+          });
+        }
+      });
 
-            this.renderGrapheme(this.mainSelection);
+      this.shortcutsService.register('flip', (event: KeyboardEvent) => {
+        this.flipSelectedGraphemesWithUndo();
+        this.renderAllGraphemes();
+      });
 
+      this.shortcutsService.register('lock', (event: KeyboardEvent) => {
+        this.actions = [];
+
+        const newLock = this.graphemesService.graphemes[this.mainSelection].toggleLocked();
+
+        this.renderGrapheme(this.mainSelection);
+
+        this.actions.push({
+          index: this.mainSelection,
+          type: 'lock',
+          data: {
+            newLock: newLock
+          }
+        });
+
+        this.selectedGraphemes.forEach(selectedGrapheme => {
+          if (!(selectedGrapheme === this.mainSelection)) {
+            this.graphemesService.graphemes[selectedGrapheme].setLocked(newLock);
+            this.renderGrapheme(selectedGrapheme);
+            
             this.actions.push({
-              index: this.mainSelection,
+              index: selectedGrapheme,
               type: 'lock',
               data: {
                 newLock: newLock
               }
             });
+          }
+        });
 
-            this.selectedGraphemes.forEach(selectedGrapheme => {
-              if (!(selectedGrapheme === this.mainSelection)) {
-                this.graphemesService.graphemes[selectedGrapheme].setLocked(newLock);
-                this.renderGrapheme(selectedGrapheme);
-                
-                this.actions.push({
-                  index: selectedGrapheme,
-                  type: 'lock',
-                  data: {
-                    newLock: newLock
-                  }
-                });
+        this.undoService.push(this.actions);
+        this.actions = [];
+      });
+
+      this.shortcutsService.register('selectAll', (event: KeyboardEvent) => {
+        this.selectAllGraphemes();
+        this.renderAllGraphemes();
+      });
+
+      this.shortcutsService.register('delete', (event: KeyboardEvent) => {
+        this.selectedGraphemes.forEach(selectedGrapheme => {
+          if (!this.graphemesService.graphemes[selectedGrapheme].locked) {
+            this.graphemesService.deleteGrapheme(selectedGrapheme);
+
+            this.actions.push({
+              type: 'delete',
+              index: selectedGrapheme,
+              data: {
+                replacedBy: -1
               }
             });
 
-            this.undoService.push(this.actions);
-            this.actions = [];
-          // Select all graphemes with the A key.
-          } else if (event.key === 'a' || event.key === 'A' && !event.shiftKey) {
-            this.selectAllGraphemes();
-            this.renderAllGraphemes();
-          // Delete with the delete key.
-          } else if (event.key === 'Delete' && this.selectedGraphemes.length > 0) {
-            this.selectedGraphemes.forEach(selectedGrapheme => {
-              if (!this.graphemesService.graphemes[selectedGrapheme].locked) {
-                this.graphemesService.deleteGrapheme(selectedGrapheme);
-
-                this.actions.push({
-                  type: 'delete',
-                  index: selectedGrapheme,
-                  data: {
-                    replacedBy: -1
-                  }
-                });
-
-                this.designerCanvas.nativeElement.focus();
-              }
-            });
-            
-            this.undoService.push(this.actions);
-            this.actions = [];
-            
-            this.selectOnlyOneGrapheme(-1);
-
-            this.renderAllGraphemes();
-          // Apply the transformation when pressing the enter key.
-          } else if (event.key === 'Enter') {
-            if (this.keyboardTransformMode) {
-              if (this.keyboardRotating) {
-                this.applyKeyboardRotation();
-              }
-
-              if (this.keyboardMoving) {
-                this.applyKeyboardMoving();
-              }
-            }
-          // Cancel the transformation when pressing the escape key.
-          } else if (event.key === 'Escape') {
-            if (this.keyboardTransformMode) {
-              // Cancel the rotation when pressing the escape key.
-              if (this.keyboardRotating) {
-                this.cancelKeyboardRotation();
-              }
-
-              // Cancel the movement when pressing the escape key.
-              if (this.keyboardMoving) {
-                this.cancelKeyboardMoving();
-              }
-            }
-
-            if (this.addGraphemeMenuOpen) {
-              this.closeAddGraphemeMenu();
-            }
-
-            if(this.addAttachMenu) {
-              this.closeAddAttachMenu();
-            }
-          // Look at the selected grapheme when pressing the decimal separator key on the numpad or the period key.
-          } else if (event.code === 'NumpadDecimal' || event.code == 'Period') {
-            if (this.mainSelection != -1) {
-              this.lookAtGrapheme(this.mainSelection);
-            }
+            this.designerCanvas.nativeElement.focus();
           }
-        }
-      }));
-
-      this.unlisteners.push(this.renderer2.listen('document', 'keydown', (event) => {
-        // Zoom with Ctrl + and Ctrl -
-        if ((event.ctrlKey || event.metaKey) && (event.key === '+' || event.key === '=')) {
-          event.preventDefault();
-          this.zoomClientCoordinates(1.25);
-          this.renderAllGraphemes();
-        } else if (event.key === '-') {
-          event.preventDefault();
-          this.zoomClientCoordinates(0.75);
-          this.renderAllGraphemes();
-        // Undo with Ctrl + Z
-        } else if (((event.ctrlKey || event.metaKey) && (event.key === 'z' || event.key == 'Z')) && !event.shiftKey) {
-          if (event.target === document.body) {
-            event.preventDefault();
-            const undoActions = this.undoService.undo();
-
-            if (undoActions) {
-              undoActions.forEach(undoAction => {
-                if (undoAction.type == 'move' && 'fromX' in undoAction.data && 'fromY' in undoAction.data) {
-                  this.graphemesService.graphemes[undoAction.index].moveTo(undoAction.data.fromX, undoAction.data.fromY);
-                  this.renderGrapheme(undoAction.index);
-                } else if (undoAction.type == 'changeAngle' && 'oldAngle' in undoAction.data) {
-                  if (this.graphemesService.graphemes[undoAction.index] instanceof HandconfGrapheme) {
-                    (this.graphemesService.graphemes[undoAction.index] as HandconfGrapheme).setRotation(undoAction.data.oldAngle);
-                  } else if (this.graphemesService.graphemes[undoAction.index] instanceof MovementGrapheme) {
-                    (this.graphemesService.graphemes[undoAction.index] as MovementGrapheme).setRotation(undoAction.data.oldAngle);
-                  } else if (this.graphemesService.graphemes[undoAction.index] instanceof PlaneGrapheme) {
-                    (this.graphemesService.graphemes[undoAction.index] as PlaneGrapheme).setRotation(undoAction.data.oldAngle);
-                  } else {
-                    throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
-                  }
-                  
-                  this.renderGrapheme(undoAction.index);
-                } else if (undoAction.type == 'flip' && 'newFlip' in undoAction.data) {
-                  if (this.graphemesService.graphemes[undoAction.index] instanceof HandconfGrapheme) {
-                    (this.graphemesService.graphemes[undoAction.index] as HandconfGrapheme).setFlipped(!undoAction.data.newFlip);
-                  } else if (this.graphemesService.graphemes[undoAction.index] instanceof MovementGrapheme) {
-                    (this.graphemesService.graphemes[undoAction.index] as MovementGrapheme).setFlipped(!undoAction.data.newFlip);
-                  } else {
-                    throw new Error(AppComponent.UNFLIPPABLE_ERROR_MESSAGE);
-                  }
-                  this.renderGrapheme(undoAction.index);
-                } else if (undoAction.type == 'lock' && 'newLock' in undoAction.data) {
-                  this.graphemesService.graphemes[undoAction.index].setLocked(!undoAction.data.newLock);
-                  this.renderGrapheme(undoAction.index);
-                } else if (undoAction.type == 'delete') {
-                  this.graphemesService.graphemes[undoAction.index].deleted = false;
-
-                  if ('replacedBy' in undoAction.data) {
-                    if (this.selectedGraphemes.includes(undoAction.data.replacedBy)) {
-                      this.selectMultipleGraphemes(undoAction.index, false);
-                    }
-                  }
-                } else if (undoAction.type == 'add') {
-                  this.graphemesService.deleteGrapheme(undoAction.index);
-                  
-                  if (this.selectedGraphemes.includes(undoAction.index)) {
-                    this.deselectGrapheme(undoAction.index);
-
-                    if ('replaces' in undoAction.data) {
-                      if (undoAction.data.replaces != -1) {
-                        this.selectMultipleGraphemes(undoAction.data.replaces, false);
-                      }
-                    }
-                  }
-                  
-                  this.renderAllGraphemes();
-                } else if (undoAction.type == 'addAttach' && 'attachId' in undoAction.data && typeof undoAction.data.attachId === 'number') {
-                  (this.graphemesService.graphemes[undoAction.index] as HeadGrapheme).removeAttach(undoAction.data.attachId);
-                  this.renderGrapheme(undoAction.index);
-                } else if (undoAction.type == 'removeAttach' && 'attachId' in undoAction.data && typeof undoAction.data.attachId === 'number') {
-                  (this.graphemesService.graphemes[undoAction.index] as HeadGrapheme).addAttach(undoAction.data.attachId);
-                  this.renderGrapheme(undoAction.index);
-                }
-              });
-            }
-          }
-        // Redo with ctrl + Y and ctrl + shift + Z
-        } else if (((event.ctrlKey || event.metaKey) && (event.key === 'y' || event.key === 'Y')) || (event.shiftKey && (event.ctrlKey || event.metaKey) && (event.key === 'z' || event.key === 'Z'))) {
-          if (event.target === document.body) {
-            event.preventDefault();
-            const redoActions = this.undoService.redo();
-
-            if (redoActions) {
-              redoActions.forEach(redoAction => {
-                if (redoAction.type == 'move' && 'toX' in redoAction.data && 'toY' in redoAction.data) {
-                  this.graphemesService.graphemes[redoAction.index].moveTo(redoAction.data.toX, redoAction.data.toY);
-                } else if (redoAction.type == 'changeAngle' && 'newAngle' in redoAction.data) {
-                  if (this.graphemesService.graphemes[redoAction.index] instanceof HandconfGrapheme) {
-                    (this.graphemesService.graphemes[redoAction.index] as HandconfGrapheme).setRotation(redoAction.data.newAngle);
-                  } else if (this.graphemesService.graphemes[redoAction.index] instanceof MovementGrapheme) {
-                    (this.graphemesService.graphemes[redoAction.index] as MovementGrapheme).setRotation(redoAction.data.newAngle);
-                  } else if (this.graphemesService.graphemes[redoAction.index] instanceof PlaneGrapheme) {
-                    (this.graphemesService.graphemes[redoAction.index] as PlaneGrapheme).setRotation(redoAction.data.newAngle);
-                  } else {
-                    throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
-                  }
-                } else if (redoAction.type == 'flip' && 'newFlip' in redoAction.data) {
-                  if (this.graphemesService.graphemes[redoAction.index] instanceof HandconfGrapheme) {
-                    (this.graphemesService.graphemes[redoAction.index] as HandconfGrapheme).setFlipped(redoAction.data.newFlip);
-                  } else if (this.graphemesService.graphemes[redoAction.index] instanceof MovementGrapheme) {
-                    (this.graphemesService.graphemes[redoAction.index] as MovementGrapheme).setFlipped(redoAction.data.newFlip);
-                  } else {
-                    throw new Error(AppComponent.UNFLIPPABLE_ERROR_MESSAGE);
-                  }
-                } else if (redoAction.type == 'lock' && 'newLock' in redoAction.data) {
-                  this.graphemesService.graphemes[redoAction.index].setLocked(redoAction.data.newLock);
-                } else if (redoAction.type == 'delete') {
-                  this.graphemesService.deleteGrapheme(redoAction.index);
-                  
-                  if ('replacedBy' in redoAction.data) {
-                    if (redoAction.data.replacedBy != -1) {
-                      if (this.selectedGraphemes.includes(redoAction.index)) {
-                        this.selectMultipleGraphemes(redoAction.index, false);
-                      }
-                    }
-                    
-                    this.deselectGrapheme(redoAction.index);
-                  }
-                } else if (redoAction.type == 'add') {
-                  this.graphemesService.graphemes[redoAction.index].deleted = false;
-
-                  if ('replaces' in redoAction.data) {
-                    if (redoAction.data.replaces != -1) {
-                      if (this.selectedGraphemes.includes(redoAction.data.replaces)) {
-                        this.selectMultipleGraphemes(redoAction.index, false);
-                      }
-                    }
-                  }
-                } else if (redoAction.type == 'addAttach' && 'attachId' in redoAction.data && typeof redoAction.data.attachId === 'number') {
-                  (this.graphemesService.graphemes[redoAction.index] as HeadGrapheme).addAttach(redoAction.data.attachId);
-                } else if (redoAction.type == 'removeAttach' && 'attachId' in redoAction.data && typeof redoAction.data.attachId === 'number') {
-                  (this.graphemesService.graphemes[redoAction.index] as HeadGrapheme).removeAttach(redoAction.data.attachId);
-                }
-                
-                this.renderGrapheme(redoAction.index);
-              });
-            }
-          }
-        } else if (event.key === 'a' || event.key === 'A') {
-          // Deselect all graphemes on ctrl + shift + A.
-          if ((event.ctrlKey || event.metaKey) && event.shiftKey) {
-            this.deselectAllGraphemes();
-          // Select all graphemes on ctrl + A.
-          } else if (event.ctrlKey || event.metaKey) {
-            this.selectAllGraphemes();
-          // Open the add grapheme menu on shift + A, open the add attach menu when the main selection is a head
-          // grapheme and the cursor is over the main selection.
-          } else if (event.shiftKey) {            
-            if (
-              this.graphemesService.graphemes[this.mainSelection] instanceof HeadGrapheme &&
-              this.clientCoordinateOverMainSelectionGrapheme(this.mouseX, this.mouseY) &&
-              !this.graphemesService.graphemes[this.mainSelection].locked
-            ) {
-              this.closeAddGraphemeMenu();
-              this.openAddAttachMenu(this.mouseX, this.mouseY);
-            } else {
-              this.closeAddAttachMenu();
-              this.setAddMenuStyle(this.mouseX, this.mouseY);
-              this.openAddGraphemeMenu('keyboard');
-            }
-            this.cdr.detectChanges();
-          }
+        });
         
-          this.renderAllGraphemes();
+        this.undoService.push(this.actions);
+        this.actions = [];
+        
+        this.selectOnlyOneGrapheme(-1);
 
-          event.preventDefault();
-        // Invert the selection on ctrl + i.
-        } else if (event.key === 'i' || event.key === 'I') {
-          this.invertSelection();
-          this.renderAllGraphemes();
+        this.renderAllGraphemes();
+      });
 
-          event.preventDefault();
-        } else if (event.key === 'd' || event.key === 'D') {
-          // Duplicate the selected graphemes on ctrl + D.
-          if (event.ctrlKey || event.metaKey) {
-            this.duplicateSelectedGraphemesWithUndo();
+      this.shortcutsService.register('cancel', (event: KeyboardEvent) => {
+        if (this.keyboardRotating) {
+          this.cancelKeyboardRotation();
+        }
+        
+        if (this.keyboardMoving) {
+          this.cancelKeyboardMoving();
+        }
+        
+        if (this.addGraphemeMenuOpen) {
+          this.closeAddGraphemeMenu();
+        }
+        
+        if(this.addAttachMenu) {
+          this.closeAddAttachMenu();
+        }
+      });
+
+      this.shortcutsService.register('lookAtGrapheme', (event: KeyboardEvent) => {
+        if (this.mainSelection != -1) {
+          this.lookAtGrapheme(this.mainSelection);
+        }
+      });
+
+      this.shortcutsService.register('apply', (event: KeyboardEvent) => {
+        if (this.keyboardTransformMode) {
+          if (this.keyboardRotating) {
+            this.applyKeyboardRotation();
+          }
+
+          if (this.keyboardMoving) {
+            this.applyKeyboardMoving();
+          }
+        }
+      });
+
+      this.shortcutsService.register('zoomIn', (event: KeyboardEvent) => {
+        this.zoomClientCoordinates(1.25);
+        this.renderAllGraphemes();
+        
+        event.preventDefault();
+      });
+
+      this.shortcutsService.register('zoomOut', (event: KeyboardEvent) => {
+        this.zoomClientCoordinates(0.75);
+        this.renderAllGraphemes();
+        
+        event.preventDefault();
+      });
+
+      this.shortcutsService.register('undo', (event: KeyboardEvent) => {
+        event.preventDefault();
+        const undoActions = this.undoService.undo();
+
+        if (undoActions) {
+          undoActions.forEach(undoAction => {
+            if (undoAction.type == 'move' && 'fromX' in undoAction.data && 'fromY' in undoAction.data) {
+              this.graphemesService.graphemes[undoAction.index].moveTo(undoAction.data.fromX, undoAction.data.fromY);
+              this.renderGrapheme(undoAction.index);
+            } else if (undoAction.type == 'changeAngle' && 'oldAngle' in undoAction.data) {
+              if (this.graphemesService.graphemes[undoAction.index] instanceof HandconfGrapheme) {
+                (this.graphemesService.graphemes[undoAction.index] as HandconfGrapheme).setRotation(undoAction.data.oldAngle);
+              } else if (this.graphemesService.graphemes[undoAction.index] instanceof MovementGrapheme) {
+                (this.graphemesService.graphemes[undoAction.index] as MovementGrapheme).setRotation(undoAction.data.oldAngle);
+              } else if (this.graphemesService.graphemes[undoAction.index] instanceof PlaneGrapheme) {
+                (this.graphemesService.graphemes[undoAction.index] as PlaneGrapheme).setRotation(undoAction.data.oldAngle);
+              } else {
+                throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
+              }
+              
+              this.renderGrapheme(undoAction.index);
+            } else if (undoAction.type == 'flip' && 'newFlip' in undoAction.data) {
+              if (this.graphemesService.graphemes[undoAction.index] instanceof HandconfGrapheme) {
+                (this.graphemesService.graphemes[undoAction.index] as HandconfGrapheme).setFlipped(!undoAction.data.newFlip);
+              } else if (this.graphemesService.graphemes[undoAction.index] instanceof MovementGrapheme) {
+                (this.graphemesService.graphemes[undoAction.index] as MovementGrapheme).setFlipped(!undoAction.data.newFlip);
+              } else {
+                throw new Error(AppComponent.UNFLIPPABLE_ERROR_MESSAGE);
+              }
+              this.renderGrapheme(undoAction.index);
+            } else if (undoAction.type == 'lock' && 'newLock' in undoAction.data) {
+              this.graphemesService.graphemes[undoAction.index].setLocked(!undoAction.data.newLock);
+              this.renderGrapheme(undoAction.index);
+            } else if (undoAction.type == 'delete') {
+              this.graphemesService.graphemes[undoAction.index].deleted = false;
+
+              if ('replacedBy' in undoAction.data) {
+                if (this.selectedGraphemes.includes(undoAction.data.replacedBy)) {
+                  this.selectMultipleGraphemes(undoAction.index, false);
+                }
+              }
+            } else if (undoAction.type == 'add') {
+              this.graphemesService.deleteGrapheme(undoAction.index);
+              
+              if (this.selectedGraphemes.includes(undoAction.index)) {
+                this.deselectGrapheme(undoAction.index);
+
+                if ('replaces' in undoAction.data) {
+                  if (undoAction.data.replaces != -1) {
+                    this.selectMultipleGraphemes(undoAction.data.replaces, false);
+                  }
+                }
+              }
+              
+              this.renderAllGraphemes();
+            } else if (undoAction.type == 'addAttach' && 'attachId' in undoAction.data && typeof undoAction.data.attachId === 'number') {
+              (this.graphemesService.graphemes[undoAction.index] as HeadGrapheme).removeAttach(undoAction.data.attachId);
+              this.renderGrapheme(undoAction.index);
+            } else if (undoAction.type == 'removeAttach' && 'attachId' in undoAction.data && typeof undoAction.data.attachId === 'number') {
+              (this.graphemesService.graphemes[undoAction.index] as HeadGrapheme).addAttach(undoAction.data.attachId);
+              this.renderGrapheme(undoAction.index);
+            }
+          });
+        }
+      });
+
+      this.shortcutsService.register('redo', (event: KeyboardEvent) => {
+        const redoActions = this.undoService.redo();
+
+        if (redoActions) {
+          redoActions.forEach(redoAction => {
+            if (redoAction.type == 'move' && 'toX' in redoAction.data && 'toY' in redoAction.data) {
+              this.graphemesService.graphemes[redoAction.index].moveTo(redoAction.data.toX, redoAction.data.toY);
+            } else if (redoAction.type == 'changeAngle' && 'newAngle' in redoAction.data) {
+              if (this.graphemesService.graphemes[redoAction.index] instanceof HandconfGrapheme) {
+                (this.graphemesService.graphemes[redoAction.index] as HandconfGrapheme).setRotation(redoAction.data.newAngle);
+              } else if (this.graphemesService.graphemes[redoAction.index] instanceof MovementGrapheme) {
+                (this.graphemesService.graphemes[redoAction.index] as MovementGrapheme).setRotation(redoAction.data.newAngle);
+              } else if (this.graphemesService.graphemes[redoAction.index] instanceof PlaneGrapheme) {
+                (this.graphemesService.graphemes[redoAction.index] as PlaneGrapheme).setRotation(redoAction.data.newAngle);
+              } else {
+                throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
+              }
+            } else if (redoAction.type == 'flip' && 'newFlip' in redoAction.data) {
+              if (this.graphemesService.graphemes[redoAction.index] instanceof HandconfGrapheme) {
+                (this.graphemesService.graphemes[redoAction.index] as HandconfGrapheme).setFlipped(redoAction.data.newFlip);
+              } else if (this.graphemesService.graphemes[redoAction.index] instanceof MovementGrapheme) {
+                (this.graphemesService.graphemes[redoAction.index] as MovementGrapheme).setFlipped(redoAction.data.newFlip);
+              } else {
+                throw new Error(AppComponent.UNFLIPPABLE_ERROR_MESSAGE);
+              }
+            } else if (redoAction.type == 'lock' && 'newLock' in redoAction.data) {
+              this.graphemesService.graphemes[redoAction.index].setLocked(redoAction.data.newLock);
+            } else if (redoAction.type == 'delete') {
+              this.graphemesService.deleteGrapheme(redoAction.index);
+              
+              if ('replacedBy' in redoAction.data) {
+                if (redoAction.data.replacedBy != -1) {
+                  if (this.selectedGraphemes.includes(redoAction.index)) {
+                    this.selectMultipleGraphemes(redoAction.index, false);
+                  }
+                }
+                
+                this.deselectGrapheme(redoAction.index);
+              }
+            } else if (redoAction.type == 'add') {
+              this.graphemesService.graphemes[redoAction.index].deleted = false;
+
+              if ('replaces' in redoAction.data) {
+                if (redoAction.data.replaces != -1) {
+                  if (this.selectedGraphemes.includes(redoAction.data.replaces)) {
+                    this.selectMultipleGraphemes(redoAction.index, false);
+                  }
+                }
+              }
+            } else if (redoAction.type == 'addAttach' && 'attachId' in redoAction.data && typeof redoAction.data.attachId === 'number') {
+              (this.graphemesService.graphemes[redoAction.index] as HeadGrapheme).addAttach(redoAction.data.attachId);
+            } else if (redoAction.type == 'removeAttach' && 'attachId' in redoAction.data && typeof redoAction.data.attachId === 'number') {
+              (this.graphemesService.graphemes[redoAction.index] as HeadGrapheme).removeAttach(redoAction.data.attachId);
+            }
             
-            this.renderAllGraphemes();
-            event.preventDefault();
-          }
+            this.renderGrapheme(redoAction.index);
+          });
         }
 
-        // Prevent the browser from refocusing and undoing changes on an input if the users recently modified it.
-        // The ctrl + Z and ctrl + Y keyboard shortcuts will still work if the user is focused the input since we are
-        // testing if the event is on the body.
-        if (event.key === 'z' || event.key === 'Z' || event.key === 'y' || event.key === 'Y') {
-          if (event.target === document.body) {
-            event.preventDefault();
-          }
+        event.preventDefault();
+      });
+      
+      this.shortcutsService.register('deselectAll', (event: KeyboardEvent) => {
+        this.deselectAllGraphemes();
+      });
+
+      this.shortcutsService.register('selectAll', (event: KeyboardEvent) => {
+        this.selectAllGraphemes();
+      })
+
+      this.shortcutsService.register('add', (event: KeyboardEvent) => {
+        if (
+        this.graphemesService.graphemes[this.mainSelection] instanceof HeadGrapheme &&
+        this.clientCoordinateOverMainSelectionGrapheme(this.mouseX, this.mouseY) &&
+        !this.graphemesService.graphemes[this.mainSelection].locked
+        ) {
+          this.closeAddGraphemeMenu();
+          this.openAddAttachMenu(this.mouseX, this.mouseY);
+        } else {
+          this.closeAddAttachMenu();
+          this.setAddMenuStyle(this.mouseX, this.mouseY);
+          this.openAddGraphemeMenu('keyboard');
         }
-      }));
+        
+        this.cdr.detectChanges();
+        
+        this.renderAllGraphemes();
+        event.preventDefault();
+      });
+
+      this.shortcutsService.register('invertSelection', (event: KeyboardEvent) => {
+        this.invertSelection();
+        this.renderAllGraphemes();
+
+        event.preventDefault();
+      });
+
+      this.shortcutsService.register('duplicate', (event: KeyboardEvent) => {
+        this.duplicateSelectedGraphemesWithUndo();
+        
+        this.renderAllGraphemes();
+        event.preventDefault();
+      });
+
+      this.shortcutsService.register('export', (event: KeyboardEvent) => {
+        this.exportService.export();
+        this.undoService.markNotDirty();
+
+        event.preventDefault();
+      });
 
       if (!isDevMode()) {
         this.renderer2.listen('window', 'beforeunload', (event) => {
           if (this.undoService.isDirty()) {
-            event.returnValue = 'Você tem mudanças não exportadas. Deseja realmente sair?';
+            event.returnValue = 'Existem mudanças não exportadas. Deseja realmente sair?';
             event.preventDefault();
           }
         });
@@ -1829,7 +1850,7 @@ export class AppComponent implements OnInit {
     }
   }
 
-  protected onLayerFieldInput(event: any, field: string, index: number) {
+  protected onLayerFieldInput(event: Event, field: string, index: number) {
     if (!this.graphemesService.graphemes[index].locked) {
       if (field === 'x' || field === 'y') {
         if (this.actions.length === 0) {
@@ -1845,10 +1866,14 @@ export class AppComponent implements OnInit {
           });
         }
 
-        if (field === 'x') {
-          this.graphemesService.graphemes[index].moveTo(event.target.value, this.graphemesService.graphemes[index].y);
-        } else if (field === 'y') {
-          this.graphemesService.graphemes[index].moveTo(this.graphemesService.graphemes[index].x, event.target.value);
+        if (event.target && event.target instanceof HTMLInputElement) {
+          if (field === 'x') {
+            this.graphemesService.graphemes[index].moveTo(Number(event.target.value), this.graphemesService.graphemes[index].y);
+          } else if (field === 'y') {
+            this.graphemesService.graphemes[index].moveTo(this.graphemesService.graphemes[index].x, Number(event.target.value));
+          }
+        } else {
+          throw new Error(AppComponent.INVALID_FIELD_ERROR_MESSAGE);
         }
       } else if (field === 'rot') {
         if (this.actions.length === 0) {
@@ -1866,15 +1891,19 @@ export class AppComponent implements OnInit {
           }
         }
 
-        // Set the angle without rounding and clamping so the user can input any angle, which will later be rounded and clamped.
-        if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme) {
-          (this.graphemesService.graphemes[index] as HandconfGrapheme).setRotation(event.target.value, false, false);
-        } else if (this.graphemesService.graphemes[index] instanceof MovementGrapheme) {
-          (this.graphemesService.graphemes[index] as MovementGrapheme).setRotation(event.target.value, false, false);
-        } else if (this.graphemesService.graphemes[index] instanceof PlaneGrapheme) {
-          (this.graphemesService.graphemes[index] as PlaneGrapheme).setRotation(event.target.value, false, false);
+        if (event.target && event.target instanceof HTMLInputElement) {
+          // Set the angle without rounding and clamping so the user can input any angle, which will later be rounded and clamped.
+          if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme) {
+            (this.graphemesService.graphemes[index] as HandconfGrapheme).setRotation(Number(event.target.value), false, false);
+          } else if (this.graphemesService.graphemes[index] instanceof MovementGrapheme) {
+            (this.graphemesService.graphemes[index] as MovementGrapheme).setRotation(Number(event.target.value), false, false);
+          } else if (this.graphemesService.graphemes[index] instanceof PlaneGrapheme) {
+            (this.graphemesService.graphemes[index] as PlaneGrapheme).setRotation(Number(event.target.value), false, false);
+          } else {
+            throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
+          }
         } else {
-          throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
+          throw new Error(AppComponent.INVALID_FIELD_ERROR_MESSAGE);
         }
       }
 
@@ -1882,41 +1911,43 @@ export class AppComponent implements OnInit {
     }
   }
 
-  protected onLayerFieldChange(event: any, field: string, index: number) {
+  protected onLayerFieldChange(event: Event, field: string, index: number) {
     if (!this.graphemesService.graphemes[index].locked) {
-      if (field === 'x') {
-        if ('toX' in this.actions[0].data && 'toY' in this.actions[0].data) {
-          this.actions[0].data.toX = event.target.value;
-          this.actions[0].data.toY = this.graphemesService.graphemes[index].y;
-        }
-      } else if (field === 'y') {
-        if ('toX' in this.actions[0].data && 'toY' in this.actions[0].data) {
-          this.actions[0].data.toX = this.graphemesService.graphemes[index].x;
-          this.actions[0].data.toY = event.target.value;
-        }
-      } else if (field === 'rot') {
-        if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme ||
-        this.graphemesService.graphemes[index] instanceof MovementGrapheme ||
-        this.graphemesService.graphemes[index] instanceof PlaneGrapheme
-      ) {
-          // Set the angle again to the same angle but allowing rounding and clamping so the range is limited.
-          if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme) {
-            (this.graphemesService.graphemes[index] as HandconfGrapheme).setRotation(event.target.value, true, true);
-          } else if (this.graphemesService.graphemes[index] instanceof MovementGrapheme) {
-            (this.graphemesService.graphemes[index] as MovementGrapheme).setRotation(event.target.value, true, true);
-          } else if (this.graphemesService.graphemes[index] instanceof PlaneGrapheme) {
-            (this.graphemesService.graphemes[index] as PlaneGrapheme).setRotation(event.target.value, true, true);
-          } else {
-            throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
+      if (event.target && event.target instanceof HTMLInputElement) {
+        if (field === 'x') {
+          if ('toX' in this.actions[0].data && 'toY' in this.actions[0].data) {
+            this.actions[0].data.toX = Number(event.target.value);
+            this.actions[0].data.toY = this.graphemesService.graphemes[index].y;
           }
-          
-          if ('newAngle' in this.actions[0].data) {
-            this.actions[0].data.newAngle = this.graphemesService.graphemes[index].rotation;
+        } else if (field === 'y') {
+          if ('toX' in this.actions[0].data && 'toY' in this.actions[0].data) {
+            this.actions[0].data.toX = this.graphemesService.graphemes[index].x;
+            this.actions[0].data.toY = Number(event.target.value);
+          }
+        } else if (field === 'rot') {
+          if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme ||
+          this.graphemesService.graphemes[index] instanceof MovementGrapheme ||
+          this.graphemesService.graphemes[index] instanceof PlaneGrapheme
+        ) {
+            // Set the angle again to the same angle but allowing rounding and clamping so the range is limited.
+            if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme) {
+              (this.graphemesService.graphemes[index] as HandconfGrapheme).setRotation(Number(event.target.value), true, true);
+            } else if (this.graphemesService.graphemes[index] instanceof MovementGrapheme) {
+              (this.graphemesService.graphemes[index] as MovementGrapheme).setRotation(Number(event.target.value), true, true);
+            } else if (this.graphemesService.graphemes[index] instanceof PlaneGrapheme) {
+              (this.graphemesService.graphemes[index] as PlaneGrapheme).setRotation(Number(event.target.value), true, true);
+            } else {
+              throw new Error(AppComponent.UNROTATABLE_ERROR_MESSAGE);
+            }
+            
+            if ('newAngle' in this.actions[0].data) {
+              this.actions[0].data.newAngle = this.graphemesService.graphemes[index].rotation;
+            }
           }
         }
-      }
 
-      event.target.blur();
+        event.target.blur();
+      }
 
       this.undoService.push(this.actions);
       this.actions = [];
@@ -1991,6 +2022,8 @@ export class AppComponent implements OnInit {
       }
     });
 
+    this.axisLines = [];
+
     this.undoService.push(this.actions);
     this.actions = [];
   }
@@ -2006,6 +2039,8 @@ export class AppComponent implements OnInit {
       }
     });
 
+    this.axisLines = [];
+    
     this.actions = [];
   }
 
@@ -2048,6 +2083,7 @@ export class AppComponent implements OnInit {
     this.keyboardTransformMode = false;
     this.keyboardRotating = false;
     this.rotating = false;
+    this.resetRotationCursor();
 
     // Apply the rotation when pressing the enter key.
     this.actions.forEach(action => {
@@ -2072,6 +2108,7 @@ export class AppComponent implements OnInit {
     this.keyboardTransformMode = false;
     this.keyboardRotating = false;
     this.rotating = false;
+    this.resetRotationCursor();
 
     this.actions.forEach(action => {
       if ('oldAngle' in action.data && this.graphemesService.graphemes[action.index] instanceof HandconfGrapheme) {
@@ -2187,8 +2224,19 @@ export class AppComponent implements OnInit {
       
       const canvasCoordinates = this.clientCoordinatesToCanvasCoordinates(clientCoordinates.x, clientCoordinates.y);
 
-      this.xAxisStyle = { 'top': `${canvasCoordinates.y - 1}px` };
-      this.yAxisStyle = { 'left': `${canvasCoordinates.x - 1}px` };
+      if (this.allowXMotion && this.allowYMotion) {
+        this.axisLines = [];
+      } else if (!this.allowYMotion) {
+        if (this.axisLines.findIndex(axisLine => axisLine.index === action.index && axisLine.axis === 'x') === -1) {
+          this.axisLines.push({index: action.index, position: `${canvasCoordinates.y - 1}px`, axis: 'x'});
+          this.axisLines = this.axisLines.filter(axisLine => axisLine.axis !== 'y');
+        }
+      } else if (!this.allowXMotion) {
+        if (this.axisLines.findIndex(axisLine => axisLine.index === action.index && axisLine.axis === 'y') === -1) {
+          this.axisLines.push({index: action.index, position: `${canvasCoordinates.x - 1}px`, axis: 'y'});
+          this.axisLines = this.axisLines.filter(axisLine => axisLine.axis !== 'x');
+        }
+      }
     }
   }
 
@@ -2478,15 +2526,40 @@ export class AppComponent implements OnInit {
     });
   }
 
+  private hideCursor() {
+    document.documentElement.style.cursor = 'none';
+  }
+
+  private showCursor() {
+    document.documentElement.style.removeProperty('cursor');
+  }
+
+  private useRotationCursor() {
+    if (this.allowCursorReplacement) {
+      this.hideCursor();
+      this.showRotationCursor = true;
+      interact('.draggable').styleCursor(false);
+    }
+  }
+
+  private resetRotationCursor() {
+    if (this.allowCursorReplacement) {
+      this.showCursor();
+      this.showRotationCursor = false;
+      interact('.draggable').styleCursor(true);
+    }
+  }
+
   protected rotationLineHeight: number = 0;
   protected rotationLineStyle: RotationLineStyle = { 'transform': 'rotate(0deg)', 'top': '0px', 'left': '0px' };
+  protected rotationCursorStyle: RotationCursorStyle = { 'transform': 'rotate(0deg)', 'top': '0px', 'left': '0px' };
 
-  private renderRotationLine(cursorX: number, cursorY: number, centerX: number, centerY: number) {
-    const cursorClient = this.clientCoordinatesToCanvasCoordinates(cursorX, cursorY);
-    const centerClient = this.clientCoordinatesToCanvasCoordinates(centerX, centerY);
-    
-    const angle = Math.atan2(centerClient.y - cursorClient.y, centerClient.x - cursorClient.x) * 180 / Math.PI - 90;
-    const length = Math.sqrt(Math.pow(cursorClient.x - centerClient.x, 2) + Math.pow(cursorClient.y - centerClient.y, 2));
+  // Renders the rotation line and cursor.
+  private renderRotationIndicators() {
+    const centerClient = this.graphemeCoordinatesToClientCoordinates(this.graphemesService.graphemes[this.mainSelection].x, this.graphemesService.graphemes[this.mainSelection].y);
+
+    const angle = Math.atan2(centerClient.y - this.mouseY, centerClient.x - this.mouseX) * 180 / Math.PI - 90;
+    const length = Math.sqrt(Math.pow(this.mouseX - centerClient.x, 2) + Math.pow(this.mouseY - centerClient.y, 2));
 
     // Subtract 5 from the length so that the line doesn't go to middle of the rotation center marker, but to the edge
     // of its circle.
@@ -2497,15 +2570,20 @@ export class AppComponent implements OnInit {
       this.rotationLineHeight = 0;
     }
 
-    // Offset the rotation line so that the line is centered on the cursor rather than the top left of the line being on
-    // the cursor.
-    const offsetX = Math.cos(angle * Math.PI / 180) * 2 / 2 / 2;
-    const offsetY = Math.sin(angle * Math.PI / 180) * 2 / 2 / 2;
+    // Offset the rotation line so that the line is centered on the cursor rather than the top left of the line.
+    const offsetX = Math.cos(angle * Math.PI / 180) * 4 / 2;
+    const offsetY = Math.sin(angle * Math.PI / 180) * 4 / 2;
     
     this.rotationLineStyle = {
       'transform': `rotate(${angle}deg)`,
-      'top': `${cursorY - offsetY}px`,
-      'left': `${cursorX - offsetX}px`
+      'top': `${this.mouseY - offsetY}px`,
+      'left': `${this.mouseX - offsetX}px`
+    };
+
+    this.rotationCursorStyle = {
+      'transform': `rotate(${angle}deg)`,
+      'top': `${this.mouseY - AppComponent.ROTATION_CURSOR_SIZE_PX / 2}px`,
+      'left': `${this.mouseX - AppComponent.ROTATION_CURSOR_SIZE_PX / 2}px`
     };
   }
 
@@ -2517,6 +2595,10 @@ export class AppComponent implements OnInit {
 
     this.canvasCenterX = this.canvasViewOffsetX + canvasRect.width / 2 / this.scale;
     this.canvasCenterY = this.canvasViewOffsetY + canvasRect.height / 2 / this.scale;
+
+    if (this.rotating) {
+      this.renderRotationIndicators();
+    }
 
     return {
       canvasX: this.canvasViewOffsetX,
@@ -2540,6 +2622,10 @@ export class AppComponent implements OnInit {
 
     this.canvasCenterX = this.canvasViewOffsetX + canvasRect.width / 2 / this.scale;
     this.canvasCenterY = this.canvasViewOffsetY + canvasRect.height / 2 / this.scale;
+
+    if (this.rotating) {
+      this.renderRotationIndicators();
+    }
 
     return {
       canvasX: this.canvasViewOffsetX,
@@ -2570,6 +2656,7 @@ export class AppComponent implements OnInit {
     this.scale = Math.min(this.scale, AppComponent.MAX_SCALE);
     this.scale = Math.max(this.scale, AppComponent.MIN_SCALE);
 
+    // Recover from invalid canvas.
     if (this.scale < AppComponent.MIN_SCALE ||
         this.scale > AppComponent.MAX_SCALE ||
         isNaN(this.scale) ||
@@ -2586,6 +2673,10 @@ export class AppComponent implements OnInit {
     // Zoom around the centerX and centerY coordinates.
     } else {
       this.panCanvasTo(centerX - (centerX - this.canvasViewOffsetX) / scaleFactor, centerY - (centerY - this.canvasViewOffsetY) / scaleFactor);
+    }
+
+    if (this.rotating) {
+      this.renderRotationIndicators();
     }
   }
 
@@ -2649,12 +2740,12 @@ export class AppComponent implements OnInit {
       }
 
       const { x: toolbarX, y: toolbarY } = this.calculateToolbarPosition(
-                                                                        selectionFootprint.minX,
-                                                                        selectionFootprint.minY,
-                                                                        selectionFootprint.maxX,
-                                                                        selectionFootprint.maxY,
-                                                                        grapheme.rotatable ? grapheme.rotation : 0
-                                                                        );
+        selectionFootprint.minX,
+        selectionFootprint.minY,
+        selectionFootprint.maxX,
+        selectionFootprint.maxY,
+        grapheme.rotatable ? grapheme.rotation : 0
+      );
 
       grapheme.toolbar['top'] = `calc(${toolbarY + canvasCoordinates.y}px - 3rem)`;
       grapheme.toolbar['left'] = `calc(${toolbarX + canvasCoordinates.x}px - ${(2 * toolbarItems + 0.5 * (toolbarItems - 1)) / 2}rem)`;
@@ -2720,8 +2811,8 @@ export class AppComponent implements OnInit {
 
     // Rotation center
     if (grapheme.rotatable) {
-      grapheme.center.top = `calc(${canvasCoordinates.y}px - 0.5rem)`;
-      grapheme.center.left = `calc(${canvasCoordinates.x}px - 0.5rem)`;
+      grapheme.center.top = `calc(${canvasCoordinates.y}px - 0.6875rem)`;
+      grapheme.center.left = `calc(${canvasCoordinates.x}px - 0.6875rem)`;
     }
   }
 
@@ -2995,15 +3086,19 @@ export class AppComponent implements OnInit {
   }
 }
 
-interface XAxisStyle {
-  'top': string
-}
-
-interface YAxisStyle {
-  'left': string
+interface AxisLine {
+  index: number,
+  position: string,
+  axis: 'x' | 'y'
 }
 
 interface RotationLineStyle {
+  'transform': string,
+  'top': string,
+  'left': string
+}
+
+interface RotationCursorStyle {
   'transform': string,
   'top': string,
   'left': string

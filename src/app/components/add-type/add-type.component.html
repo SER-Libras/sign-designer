@@ -1,16 +1,17 @@
-<div #addTypeMenu class="add-type-menu uninteractive" [ngStyle]="addTypeMenuStyle">
-  <div *ngFor="let type of this.types" class="add-type-item" (mouseover)="mouseOverHandler($event, type.addType)" (mouseleave)="mouseOverHandler($event, '')" (click)="clickHandler($event, type.addType)">
-    <img class="add-type-item-icon" [src]="'../assets/' + themeService.theme + type.iconSrc">
-    <div class="add-type-item-text">
-      {{type.name}}
-    </div>
-    @if (type.hasSubMenu) {
-      <img inert class="add-type-forward" [src]="'../assets/' + this.themeService.theme + '/forward.svg'">
-
-      <div style="position: absolute;">
-        @if (type.addType === this.addType) {
-          <app-add-menu [onAdd]="this.onAdd" [width]="this.addMenuWidth + 'px'" [height]="this.addMenuHeight + 'px'" [type]="type.addType" class="add-menu" [ngStyle]="this.addMenuStyle"></app-add-menu>
-        }
+<div #addTypeMenu class="add-type-menu uninteractive" role="menu" [ngStyle]="addTypeMenuStyle">
+  @for (type of this.types; track type) {
+    <div class="add-type-item" role="menuitem" tabindex="0" (mouseover)="mouseOverHandler($event, type.addType)" (mouseleave)="mouseOverHandler($event, '')" (click)="clickHandler($event, type.addType)">
+      <img class="add-type-item-icon" [src]="'../assets/' + themeService.theme + type.iconSrc">
+      <div class="add-type-item-text">
+        {{type.name}}
       </div>
-    }
-</div>
+      @if (type.hasSubMenu) {
+        <img inert class="add-type-forward" [src]="'../assets/' + this.themeService.theme + '/forward.svg'">
+        <div style="position: absolute;">
+          @if (type.addType === this.addType) {
+            <app-add-menu [onAdd]="this.onAdd" [width]="this.addMenuWidth + 'px'" [height]="this.addMenuHeight + 'px'" [type]="type.addType" class="add-menu" [ngStyle]="this.addMenuStyle"></app-add-menu>
+          }
+        </div>
+      }
+    </div>
+  }

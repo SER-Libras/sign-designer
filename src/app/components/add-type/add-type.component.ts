@@ -50,7 +50,7 @@ export class AddTypeComponent {
     {
       name: 'Plano',
       addType: 'plane',
-      iconSrc: '/params/planeCompiled.svg',
+      iconSrc: '/params/plane.svg',
       hasSubMenu: false
     },
     {

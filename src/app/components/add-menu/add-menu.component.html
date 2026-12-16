@@ -1,9 +1,11 @@
 <div [ngStyle]="this.menuStyle" class="add-menu-container">
-  <div #addMenu class="add-menu">
-    <div *ngFor="let grapheme of graphemes" class="add-menu-item">
-      <button (click)="this.onAdd(grapheme.id, type)">
-        <img inert class="add-menu-item-icon uninteractive" [src]="'../assets/' + this.themeService.theme + grapheme.src">
-      </button>
-    </div>
+  <div #addMenu class="add-menu" role="menu">
+    @for (grapheme of graphemes; track grapheme) {
+      <div class="add-menu-item" role="menuitem">
+        <button (click)="this.onAdd(grapheme.id, type)" tabindex="0">
+          <img inert class="add-menu-item-icon uninteractive" [src]="'../assets/' + this.themeService.theme + grapheme.src">
+        </button>
+      </div>
+    }
   </div>
 </div>

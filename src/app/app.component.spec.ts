@@ -19,10 +19,6 @@ describe('AppComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it(`should have the 'ser-libras-sign-designer' title`, () => {
-    expect(app.title).toEqual('ser-libras-sign-designer');
-  });
-
   it('should have designerCanvas ElementRef', () => {
     expect(app.designerCanvas).toBeDefined();
   });
