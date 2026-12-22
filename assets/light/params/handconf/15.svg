@@ -2,32 +2,15 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="700"
-   height="800"
-   viewBox="0 0 700 800"
+   width="165"
+   height="450"
+   viewBox="0 0 165 450"
    version="1.1"
    id="svg1"
    xml:space="preserve"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg"><defs
-     id="defs1" /><circle
-     style="opacity:1;fill:none;stroke:#000000;stroke-width:25;stroke-opacity:1"
-     id="path2"
-     cx="450"
-     cy="550"
-     r="187.5" /><path
-     style="opacity:1;fill:none;stroke:#000000;stroke-width:25"
-     d="M 262.5,539 119.5,487 56,396"
-     id="path3" /><path
-     style="opacity:1;fill:none;stroke:#000000;stroke-width:25"
-     d="M 314.75936,420.12993 299.5,207 222,86"
-     id="path4" /><path
-     style="opacity:1;fill:none;stroke:#000000;stroke-width:25"
-     d="M 402.0061,368.74644 409.5,171.5 327.22744,58.5"
-     id="path5" /><path
-     style="opacity:1;fill:none;stroke:#000000;stroke-width:25"
-     d="M 507.31105,371.47351 528,182.5 450,65.5"
-     id="path6" /><path
-     style="opacity:1;fill:none;stroke:#000000;stroke-width:25"
-     d="m 587.32631,422.33738 50.1737,-156.83742 -34,-135"
-     id="path7" /></svg>
+     id="defs1" /><path
+     style="fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:25;stroke-miterlimit:100;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
+     id="path23"
+     d="M 33.75,62.620221 A 187.5,187.5 0 0 1 127.5,225 187.5,187.5 0 0 1 33.75,387.37975" /></svg>

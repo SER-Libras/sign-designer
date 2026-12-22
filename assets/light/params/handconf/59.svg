@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="735"
+   width="645"
    height="800"
-   viewBox="0 0 735 800"
+   viewBox="0 0 645 800"
    version="1.1"
    id="svg1"
    xml:space="preserve"
@@ -13,21 +13,21 @@
      id="defs1" /><circle
      style="opacity:1;fill:none;stroke:#000000;stroke-width:25;stroke-opacity:1"
      id="path2"
-     cx="350"
+     cx="260"
      cy="550"
      r="187.5" /><path
      style="opacity:1;fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:25"
-     d="M 350,362.5 V 50"
+     d="M 260,362.5 V 50"
      id="path16" /><path
      style="opacity:1;fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:25"
-     d="M 222.94773,412.10879 163.51325,75"
+     d="M 132.94772,412.10879 73.513252,75"
      id="path18" /><path
      style="opacity:1;fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:25"
-     d="M 519.8129,75 462.5,400.03755"
+     d="M 429.8129,75 372.5,400.03755"
      id="path19" /><path
      style="opacity:1;fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:25"
-     d="M 673.77985,225 525,482.69417"
+     d="M 583.77985,225 435,482.69417"
      id="path20" /><path
      style="opacity:1;fill:none;fill-rule:evenodd;stroke:#000000;stroke-width:25"
-     d="M 162.5,550 58.946572,300"
-     id="path22" /></svg>
+     d="M 72.5,550 H 260"
+     id="path1" /></svg>

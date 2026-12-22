@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="680"
+   width="750"
    height="785"
-   viewBox="0 0 680 785"
+   viewBox="0 0 750 785"
    version="1.1"
    id="svg1"
    xml:space="preserve"
@@ -13,15 +13,15 @@
      id="defs1" /><circle
      style="fill:none;stroke:#e5e5e5;stroke-width:25;stroke-opacity:1"
      id="path2"
-     cx="430"
+     cx="500"
      cy="535"
      r="187.5" /><path
      style="opacity:1;fill:none;fill-rule:evenodd;stroke:#e5e5e5;stroke-width:25"
-     d="M 247.693,578.75579 58.40319,389.49405"
+     d="m 317.67632,578.75315 -267.67637,-0.003"
      id="path3" /><path
      style="fill:none;fill-rule:evenodd;stroke:#e5e5e5;stroke-width:25"
-     d="M 386.30244,352.66298 440.05767,47.5"
+     d="M 456.30244,352.66298 510.05767,47.5"
      id="path18" /><path
      style="fill:none;fill-rule:evenodd;stroke:#e5e5e5;stroke-width:25"
-     d="M 276.87363,426.7938 218.68012,85"
+     d="M 368.75994,401.08842 298.67269,85"
      id="path19" /></svg>
