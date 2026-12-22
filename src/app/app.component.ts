@@ -99,7 +99,7 @@ export class AppComponent implements OnInit {
       this.renderUI();
       this.adaptCanvasToView();
       
-      this.graphemesService.addHandconfGrapheme(12, 0, 0);
+      this.graphemesService.addHandconfGrapheme(13, 0, 0);
       this.selectOnlyLastGrapheme();
 
       this.lookAtGrapheme(this.mainSelection, false);
@@ -2791,8 +2791,8 @@ export class AppComponent implements OnInit {
           selectionBoxFootprint = { ...selectionBoxFootprint }; // Copy the object to prevent modifying the original object.
           selectionBoxFootprint.left -= xDiff;
         // Neck
-        } else if (attach.id === 25) {
-          const yDiff = Math.abs(attachSpec[grapheme.idNumberToKey(25) as keyof typeof attachSpec].max.bottom - headSpec.max.bottom);
+        } else if (attach.id === 27) {
+          const yDiff = Math.abs(attachSpec[grapheme.idNumberToKey(27) as keyof typeof attachSpec].max.bottom - headSpec.max.bottom);
           
           selectionBoxHeight += yDiff;
         }

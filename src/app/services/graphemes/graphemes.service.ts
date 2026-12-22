@@ -204,8 +204,8 @@ export class GraphemesService {
           const xDiff = Math.abs(attachSpec[grapheme.idNumberToKey(3) as keyof typeof attachSpec].max.left - headSpec.max.left);
           footprint.left -= xDiff;
         // Neck
-        } else if (attach.id === 25) {
-          const yDiff = Math.abs(attachSpec[grapheme.idNumberToKey(25) as keyof typeof attachSpec].max.bottom - headSpec.max.bottom);
+        } else if (attach.id === 27) {
+          const yDiff = Math.abs(attachSpec[grapheme.idNumberToKey(27) as keyof typeof attachSpec].max.bottom - headSpec.max.bottom);
           footprint.bottom += yDiff;
         }
       });
@@ -370,7 +370,7 @@ export class GraphemesService {
     // Tongue out
     {
       type: 'head',
-      attachs: [23],
+      attachs: [24],
       id: -1,
       icon: '/params/precomposed/location/11.svg'
     },
@@ -405,7 +405,7 @@ export class GraphemesService {
     // Neck
     {
       type: 'head',
-      attachs: [25],
+      attachs: [27],
       id: -1,
       icon: '/params/precomposed/location/16.svg'
     }
@@ -467,50 +467,70 @@ export class GraphemesService {
       attachs: [13, 14],
       icon: '/params/precomposed/faceexp/11.svg'
     },
+    // Inflated cheeks with upper and lower lips extended ahead
+    {
+      attachs: [13, 14, 25],
+      icon: '/params/precomposed/faceexp/12.svg'
+    },
     // Inflated right cheek
     {
       attachs: [13],
-      icon: '/params/precomposed/faceexp/12.svg'
+      icon: '/params/precomposed/faceexp/13.svg'
     },
     // Inflated left cheek
     {
       attachs: [14],
-      icon: '/params/precomposed/faceexp/13.svg'
+      icon: '/params/precomposed/faceexp/14.svg'
     },
     // Angled down eyebrows
     {
       attachs: [15],
-      icon: '/params/precomposed/faceexp/14.svg'
+      icon: '/params/precomposed/faceexp/15.svg'
     },
     // Angled up eyebrows
     {
       attachs: [17],
-      icon: '/params/precomposed/faceexp/15.svg'
+      icon: '/params/precomposed/faceexp/16.svg'
     },
     // Smile
     {
       attachs: [20],
-      icon: '/params/precomposed/faceexp/16.svg'
+      icon: '/params/precomposed/faceexp/17.svg'
     },
     // Sad
     {
       attachs: [21],
-      icon: '/params/precomposed/faceexp/17.svg'
+      icon: '/params/precomposed/faceexp/18.svg'
     },
-    // Open mouth
+    // Sad with angled down eyebrows
+    {
+      attachs: [15, 21],
+      icon: '/params/precomposed/faceexp/19.svg'
+    },
+    // Open mouth vertical
     {
       attachs: [22],
-      icon: '/params/precomposed/faceexp/18.svg'
+      icon: '/params/precomposed/faceexp/20.svg'
+    },
+    // Open mouth horizontal
+    {
+      attachs: [23],
+      icon: '/params/precomposed/faceexp/21.svg'
     },
     // Tongue out
     {
-      attachs: [23],
-      icon: '/params/precomposed/faceexp/19.svg'
+      attachs: [24],
+      icon: '/params/precomposed/faceexp/22.svg'
     },
     // Extend the upper and lower lips ahead
     {
-      attachs: [24],
-      icon: '/params/precomposed/faceexp/20.svg'
+      attachs: [25],
+      icon: '/params/precomposed/faceexp/23.svg'
+    },
+    // Lips in a tilde shape
+    {
+      attachs: [26],
+      icon: '/params/precomposed/faceexp/24.svg'
     },
   ];
 }

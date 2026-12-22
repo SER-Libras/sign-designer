@@ -38,7 +38,7 @@ export class AddTypeComponent {
     {
       name: 'Configuração de Mão',
       addType: 'handconf',
-      iconSrc: '/params/handconf/13.svg',
+      iconSrc: '/params/handconf/14.svg',
       hasSubMenu: true
     },
     {

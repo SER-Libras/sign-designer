@@ -3,14 +3,16 @@
 
 <svg
    width="500"
-   height="250"
-   viewBox="0 0 500 250"
+   height="445"
+   viewBox="0 0 500 445"
    version="1.1"
    id="svg1"
-   xml:space="preserve"
    xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg"><defs
-     id="defs1" /><path
-     style="display:inline;opacity:1;fill:none;fill-rule:evenodd;stroke:#e5e5e5;stroke-width:25;stroke-miterlimit:100;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1"
-     d="M 50,62.5 H 437.5 V 187.5 H 50"
-     id="path6" /></svg>
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <path
+     style="fill:none;stroke:#e5e5e5;stroke-width:25;stroke-dasharray:none"
+     id="path30"
+     d="m 250,74.059854 178.34949,308.910416 -356.699009,-1e-5 z" />
+</svg>
