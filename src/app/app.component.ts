@@ -2363,25 +2363,32 @@ export class AppComponent implements OnInit {
   }
 
   protected toggleGraphemeFlipWithUndo(index: number) {
-    if (!this.graphemesService.graphemes[index].locked) {
-      if (this.graphemesService.graphemes[index] instanceof HandconfGrapheme) {
-        (this.graphemesService.graphemes[index] as HandconfGrapheme).toggleFlipped();
-        this.undoService.push([{
+    const grapheme = this.graphemesService.graphemes[index];
+    if (!grapheme.locked) {
+      if (grapheme instanceof HandconfGrapheme || grapheme instanceof MovementGrapheme) {
+        const oldAngle = grapheme.rotation;
+        grapheme.toggleFlipped();
+        const newAngle = grapheme.rotation;
+        const actions: Action[] = [{
           index: index,
           type: 'flip',
           data: {
-            newFlip: this.graphemesService.graphemes[index].styleData.flipped || false
+            newFlip: grapheme.styleData.flipped || false
           }
-        }]);
-      } else if (this.graphemesService.graphemes[index] instanceof MovementGrapheme) {
-        (this.graphemesService.graphemes[index] as MovementGrapheme).toggleFlipped();
-        this.undoService.push([{
-          index: index,
-          type: 'flip',
-          data: {
-            newFlip: this.graphemesService.graphemes[index].styleData.flipped || false
-          }
-        }]);
+        }];
+
+        if (oldAngle !== newAngle) {
+          actions.push({
+            index: index,
+            type: 'changeAngle',
+            data: {
+              oldAngle: oldAngle,
+              newAngle: newAngle
+            }
+          });
+        }
+
+        this.undoService.push(actions);
       } else {
         throw new Error(AppComponent.UNFLIPPABLE_ERROR_MESSAGE);
       }
@@ -2450,29 +2457,33 @@ export class AppComponent implements OnInit {
 
     // Flip all selected graphemes that are not locked.
     this.selectedGraphemes.forEach(selectedGrapheme => {
-      if (!this.graphemesService.graphemes[selectedGrapheme].locked) {
-        if (this.graphemesService.graphemes[selectedGrapheme].flippable) {
-          if (this.graphemesService.graphemes[selectedGrapheme] instanceof HandconfGrapheme) {
-            (this.graphemesService.graphemes[selectedGrapheme] as HandconfGrapheme).toggleFlipped();
-            
-            this.actions.push({
-              index: selectedGrapheme,
-              type: 'flip',
-              data: {
-                newFlip: this.graphemesService.graphemes[selectedGrapheme].styleData.flipped || false
-              }
-            });
-          } else if (this.graphemesService.graphemes[selectedGrapheme] instanceof MovementGrapheme) {
-            (this.graphemesService.graphemes[selectedGrapheme] as MovementGrapheme).toggleFlipped();
+      const grapheme = this.graphemesService.graphemes[selectedGrapheme];
+      if (!grapheme.locked) {
+        if (grapheme.flippable) {
+          if (grapheme instanceof HandconfGrapheme || grapheme instanceof MovementGrapheme) {
+            const oldAngle = grapheme.rotation;
+            grapheme.toggleFlipped();
+            const newAngle = grapheme.rotation;
 
             this.actions.push({
               index: selectedGrapheme,
               type: 'flip',
               data: {
-                newFlip: this.graphemesService.graphemes[selectedGrapheme].styleData.flipped || false
+                newFlip: grapheme.styleData.flipped || false
               }
             });
-          } else if (this.graphemesService.graphemes[selectedGrapheme] instanceof LocationGrapheme) {
+
+            if (oldAngle !== newAngle) {
+              this.actions.push({
+                index: selectedGrapheme,
+                type: 'changeAngle',
+                data: {
+                  oldAngle: oldAngle,
+                  newAngle: newAngle
+                }
+              });
+            }
+          } else if (grapheme instanceof LocationGrapheme) {
             this.actions.push(...this.toggleLocationGraphemeFlip(selectedGrapheme));
             this.renderGrapheme(this.graphemesService.graphemes.length - 1);
           } else {

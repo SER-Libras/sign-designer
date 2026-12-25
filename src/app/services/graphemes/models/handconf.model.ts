@@ -102,6 +102,11 @@ export class HandconfGrapheme extends Grapheme {
 
     public toggleFlipped() {
         this.styleData.flipped = !this.styleData.flipped;
+        if (this.rotatable) {
+            // Mirroring a rotated grapheme across the screen's vertical axis:
+            // F_x * (R(θ) * F_x^f) = R(-θ) * F_x^(1-f)
+            this.setRotation(((-this.rotation % 360) + 360) % 360, false);
+        }
     }
 
     private createSelectionBoundingBox(): SelectionBoundingBox {

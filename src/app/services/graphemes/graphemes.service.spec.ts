@@ -56,4 +56,66 @@ describe('GraphemesService', () => {
     expect(service.getLocationFlipPartner(4)).toBe(5);
     expect(service.getLocationFlipPartner(5)).toBe(4);
   });
+
+  it('should flip rotated movement and handconf graphemes across the screen vertical axis', () => {
+    service.addMovementGrapheme(10, 0, 0, 270, false);
+    const movement = service.graphemes[0] as MovementGrapheme;
+    const beforeCorners = service.calculateRotatedGraphemeCorners(movement);
+
+    movement.toggleFlipped();
+
+    expect(movement.styleData.flipped).toBe(true);
+    expect(movement.rotation).toBe(90);
+
+    const afterCorners = service.calculateRotatedGraphemeCorners(movement);
+    // Horizontal screen-space mirror swaps left/right corners and negates x while preserving y
+    expect(afterCorners.topLeft.x).toBeCloseTo(-beforeCorners.topRight.x, 5);
+    expect(afterCorners.topLeft.y).toBeCloseTo(beforeCorners.topRight.y, 5);
+    expect(afterCorners.topRight.x).toBeCloseTo(-beforeCorners.topLeft.x, 5);
+    expect(afterCorners.topRight.y).toBeCloseTo(beforeCorners.topLeft.y, 5);
+    expect(afterCorners.bottomLeft.x).toBeCloseTo(-beforeCorners.bottomRight.x, 5);
+    expect(afterCorners.bottomLeft.y).toBeCloseTo(beforeCorners.bottomRight.y, 5);
+    expect(afterCorners.bottomRight.x).toBeCloseTo(-beforeCorners.bottomLeft.x, 5);
+    expect(afterCorners.bottomRight.y).toBeCloseTo(beforeCorners.bottomLeft.y, 5);
+
+    // Flipping again restores original state
+    movement.toggleFlipped();
+    expect(movement.styleData.flipped).toBe(false);
+    expect(movement.rotation).toBe(270);
+
+    // Also verify unrotated (0°), 180°, and arbitrary angle (45°) on handconf
+    service.addHandconfGrapheme(13, 0, 0, 0, false);
+    const unrotated = service.graphemes[1];
+    (unrotated as any).toggleFlipped();
+    expect(unrotated.styleData.flipped).toBe(true);
+    expect(unrotated.rotation).toBe(0);
+
+    (unrotated as any).setRotation(45);
+    (unrotated as any).toggleFlipped();
+    expect(unrotated.styleData.flipped).toBe(false);
+    expect(unrotated.rotation).toBe(315);
+
+    (unrotated as any).setRotation(180);
+    (unrotated as any).toggleFlipped();
+    expect(unrotated.styleData.flipped).toBe(true);
+    expect(unrotated.rotation).toBe(180);
+  });
+
+  it('should handle negative and fractional rotations cleanly when flipping', () => {
+    service.addMovementGrapheme(10, 0, 0, 45.5, false, false);
+    const movement = service.graphemes[0] as MovementGrapheme;
+
+    movement.toggleFlipped();
+    expect(movement.rotation).toBeCloseTo(314.5, 5);
+    expect(movement.styleData.flipped).toBe(true);
+
+    movement.toggleFlipped();
+    expect(movement.rotation).toBeCloseTo(45.5, 5);
+    expect(movement.styleData.flipped).toBe(false);
+
+    movement.setRotation(720, false, false);
+    movement.toggleFlipped();
+    expect(movement.rotation).toBe(0);
+    expect(Object.is(movement.rotation, -0)).toBe(false);
+  });
 });

@@ -60,4 +60,49 @@ describe('AppComponent', () => {
   it('should have panelLayerAddAttachButtons QueryList', () => {
     expect(app.panelLayerAddAttachButtons).toBeDefined();
   });
+
+  it('should record flip and angle change for undo/redo on rotated graphemes', () => {
+    (app as any).addMovementGraphemeWithUndo(10, 0, 0, 270, false);
+    const index = (app as any).graphemesService.graphemes.length - 1;
+    const grapheme = (app as any).graphemesService.graphemes[index];
+
+    (app as any).toggleGraphemeFlipWithUndo(index);
+    expect(grapheme.styleData.flipped).toBe(true);
+    expect(grapheme.rotation).toBe(90);
+
+    const undoCallbacks = (app as any).shortcutsService.getRegisteredCallbacks('undo');
+    const redoCallbacks = (app as any).shortcutsService.getRegisteredCallbacks('redo');
+    const fakeEvent = new KeyboardEvent('keydown');
+
+    undoCallbacks[0](fakeEvent);
+    expect(grapheme.styleData.flipped).toBe(false);
+    expect(grapheme.rotation).toBe(270);
+
+    redoCallbacks[0](fakeEvent);
+    expect(grapheme.styleData.flipped).toBe(true);
+    expect(grapheme.rotation).toBe(90);
+  });
+
+  it('should flip selected rotated graphemes visually horizontally and undo/redo cleanly', () => {
+    (app as any).addMovementGraphemeWithUndo(10, 0, 0, 270, false);
+    (app as any).selectOnlyLastGrapheme();
+    const index = (app as any).mainSelection;
+    const grapheme = (app as any).graphemesService.graphemes[index];
+
+    (app as any).flipSelectedGraphemesWithUndo();
+    expect(grapheme.styleData.flipped).toBe(true);
+    expect(grapheme.rotation).toBe(90);
+
+    const undoCallbacks = (app as any).shortcutsService.getRegisteredCallbacks('undo');
+    const redoCallbacks = (app as any).shortcutsService.getRegisteredCallbacks('redo');
+    const fakeEvent = new KeyboardEvent('keydown');
+
+    undoCallbacks[0](fakeEvent);
+    expect(grapheme.styleData.flipped).toBe(false);
+    expect(grapheme.rotation).toBe(270);
+
+    redoCallbacks[0](fakeEvent);
+    expect(grapheme.styleData.flipped).toBe(true);
+    expect(grapheme.rotation).toBe(90);
+  });
 });
