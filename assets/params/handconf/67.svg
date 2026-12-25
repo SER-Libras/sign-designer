@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="800" viewBox="0 0 810 800" version="1.1">
+  <circle style="display:inline;fill:none;stroke:var(--color-stroke);stroke-width:25;stroke-opacity:1" cx="500" cy="550" r="187.5"/>
+  <path style="display:inline;opacity:1;fill:var(--color-stroke);fill-opacity:1;stroke-dashoffset:37.5" d="M 330.948726,402.279302 C 171.66079,403.413694 72.29748,520.7622 50,550 C 73.07873,580.26217 190.10871,719.35866 374.774898,694.9746 L 371.5,670.18946 C 215.770437,690.75 108.15363,580.1567 81.98388,550 C 108.15363,519.84331 215.770437,409.25 371.5,429.810552 L 374.774898,405.025396 C 362.59176,403.416685 350.684363,402.545254 339.067866,402.326177 C 336.34525,402.274827 333.639335,402.260137 330.948726,402.279307 Z"/>
+  <path style="fill:none;fill-rule:evenodd;stroke:var(--color-stroke);stroke-width:25" d="M 411.61311,384.639763 L 417.36894,50.21827"/>
+  <path style="fill:none;fill-rule:evenodd;stroke:var(--color-stroke);stroke-width:25" d="M 565.63279,374.362342 L 607.67234,55.01651"/>
+  <path style="fill:none;fill-rule:evenodd;stroke:var(--color-stroke);stroke-width:25" d="M 748.11186,150.25 L 653.30521,442.035964"/>
+</svg>

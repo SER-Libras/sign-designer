@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="725" height="250" viewBox="0 0 725 250" version="1.1">
+  <path style="display:inline;opacity:1;fill:none;stroke:var(--color-movement);stroke-width:25;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1" d="M 643.82417,61.699782 L 663.23562,169.56898 L 555.36633,188.97977"/>
+  <path style="display:inline;fill:none;fill-rule:evenodd;stroke:var(--color-movement);stroke-width:25;stroke-linecap:round;stroke-dashoffset:2.5;stroke-opacity:1" d="M 64.037845,108.97925 A 200,150 0 0 1 320,125"/>
+  <path style="display:inline;fill:none;fill-rule:evenodd;stroke:var(--color-movement);stroke-width:25;stroke-linecap:round;stroke-dashoffset:2.5;stroke-opacity:1" d="M 612.58878,133.97614 A 200,150 0 0 0 468.90016,81.710239 A 200,150 0 0 0 320,125"/>
+</svg>
