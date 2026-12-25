@@ -75,6 +75,8 @@ export class LayerItem {
   private fieldEditStartY = 0;
   private fieldEditStartRot = 0;
   private editingField: 'x' | 'y' | 'rot' | null = null;
+  private editSessionCounter = 0;
+  private activeCoalesceKey: string | null = null;
 
   protected onCardTap(event: GestureTapEvent): void {
     if (this.transformService.isKeyboardModal()) {
@@ -98,18 +100,24 @@ export class LayerItem {
     this.selectionService.toggleMultiSelect(this.grapheme().id);
   }
 
-  protected onCardDoubleTap(): void {
+  protected onCardDoubleTap(event: GestureTapEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, input, label, form')) {
+      return;
+    }
+
     if (Date.now() - this.lastButtonPressTime > LayerItem.BUTTON_DOUBLE_TAP_GUARD_MS) {
       this.viewportService.lookAtGrapheme(this.grapheme().id);
     }
   }
 
-  protected onScrubStart(): void {
+  protected onScrubStart(field: 'x' | 'y' | 'rot'): void {
     const grapheme = this.grapheme();
     this.draggingField.set(true);
     this.scrubStartX = grapheme.x;
     this.scrubStartY = grapheme.y;
     this.scrubStartRotation = this.rotation();
+    this.activeCoalesceKey = `field-${field}-${grapheme.id}-${++this.editSessionCounter}`;
     this.selectionService.selectOnly(grapheme.id);
   }
 
@@ -119,6 +127,7 @@ export class LayerItem {
       return;
     }
 
+    const coalesce = this.activeCoalesceKey ?? true;
     if (field === 'x') {
       const nextX = Math.round(this.scrubStartX + totalDeltaPx / this.viewportService.scale());
       this.transformService.commitFieldMove(
@@ -127,7 +136,7 @@ export class LayerItem {
         this.scrubStartY,
         nextX,
         this.scrubStartY,
-        true,
+        coalesce,
       );
     } else if (field === 'y') {
       const nextY = Math.round(this.scrubStartY + totalDeltaPx / this.viewportService.scale());
@@ -137,16 +146,17 @@ export class LayerItem {
         this.scrubStartY,
         this.scrubStartX,
         nextY,
-        true,
+        coalesce,
       );
     } else {
       const nextRot = this.scrubStartRotation + totalDeltaPx / 5;
-      this.transformService.commitFieldRotation(grapheme.id, this.scrubStartRotation, nextRot, true, true);
+      this.transformService.commitFieldRotation(grapheme.id, this.scrubStartRotation, nextRot, true, coalesce);
     }
   }
 
   protected onScrubEnd(): void {
     this.draggingField.set(false);
+    this.activeCoalesceKey = null;
   }
 
   protected onFieldFocus(field: 'x' | 'y' | 'rot'): void {
@@ -155,12 +165,13 @@ export class LayerItem {
     this.fieldEditStartX = grapheme.x;
     this.fieldEditStartY = grapheme.y;
     this.fieldEditStartRot = this.rotation();
+    this.activeCoalesceKey = `field-${field}-${grapheme.id}-${++this.editSessionCounter}`;
   }
 
   protected onFieldInput(event: Event, field: 'x' | 'y' | 'rot'): void {
     const input = event.target as HTMLInputElement | null;
     const grapheme = this.grapheme();
-    if (!input || grapheme.locked) {
+    if (!input || grapheme.locked || input.value.trim() === '') {
       return;
     }
 
@@ -173,6 +184,7 @@ export class LayerItem {
       this.onFieldFocus(field);
     }
 
+    const coalesce = this.activeCoalesceKey ?? true;
     if (field === 'x') {
       this.transformService.commitFieldMove(
         grapheme.id,
@@ -180,7 +192,7 @@ export class LayerItem {
         this.fieldEditStartY,
         Math.round(numeric),
         grapheme.y,
-        true,
+        coalesce,
       );
     } else if (field === 'y') {
       this.transformService.commitFieldMove(
@@ -189,10 +201,10 @@ export class LayerItem {
         this.fieldEditStartY,
         grapheme.x,
         Math.round(numeric),
-        true,
+        coalesce,
       );
     } else {
-      this.transformService.commitFieldRotation(grapheme.id, this.fieldEditStartRot, numeric, false, true);
+      this.transformService.commitFieldRotation(grapheme.id, this.fieldEditStartRot, numeric, false, coalesce);
     }
   }
 
@@ -203,32 +215,36 @@ export class LayerItem {
       return;
     }
 
-    const numeric = Number(input.value);
-    if (!Number.isNaN(numeric)) {
-      if (field === 'x') {
-        this.transformService.commitFieldMove(
-          grapheme.id,
-          this.fieldEditStartX,
-          this.fieldEditStartY,
-          Math.round(numeric),
-          grapheme.y,
-          true,
-        );
-      } else if (field === 'y') {
-        this.transformService.commitFieldMove(
-          grapheme.id,
-          this.fieldEditStartX,
-          this.fieldEditStartY,
-          grapheme.x,
-          Math.round(numeric),
-          true,
-        );
-      } else {
-        this.transformService.commitFieldRotation(grapheme.id, this.fieldEditStartRot, numeric, true, true);
+    if (input.value.trim() !== '') {
+      const numeric = Number(input.value);
+      if (!Number.isNaN(numeric)) {
+        const coalesce = this.activeCoalesceKey ?? true;
+        if (field === 'x') {
+          this.transformService.commitFieldMove(
+            grapheme.id,
+            this.fieldEditStartX,
+            this.fieldEditStartY,
+            Math.round(numeric),
+            grapheme.y,
+            coalesce,
+          );
+        } else if (field === 'y') {
+          this.transformService.commitFieldMove(
+            grapheme.id,
+            this.fieldEditStartX,
+            this.fieldEditStartY,
+            grapheme.x,
+            Math.round(numeric),
+            coalesce,
+          );
+        } else {
+          this.transformService.commitFieldRotation(grapheme.id, this.fieldEditStartRot, numeric, true, coalesce);
+        }
       }
     }
 
     this.editingField = null;
+    this.activeCoalesceKey = null;
     input.blur();
   }
 

@@ -12,6 +12,7 @@
   (gestureDragMove)="onDragMove($event)"
   (gestureDragEnd)="onDragEnd()"
   (gestureTap)="onTap($event, null)"
+  (gestureDoubleTap)="onTap($event, null)"
   (gestureHold)="onHold()"
   (gesturePinchMove)="onPinchMove($event)"
   ></div>
@@ -57,6 +58,7 @@ appPointerGesture
   (gestureDragMove)="onDragMove($event)"
   (gestureDragEnd)="onDragEnd()"
   (gestureTap)="onTap($event, attachment.id)"
+  (gestureDoubleTap)="onTap($event, attachment.id)"
   (gestureHold)="onHold()"
   (gesturePinchMove)="onPinchMove($event)"
   >

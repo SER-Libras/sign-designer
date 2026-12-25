@@ -1,84 +1,67 @@
+import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DOCUMENT } from '@angular/common';
 import { ThemeService } from './theme';
 
 describe('ThemeService', () => {
-  let listeners: ((event: MediaQueryListEvent) => void)[];
-  let mockMatches: boolean;
-  let originalMatchMedia: typeof window.matchMedia;
-
-  beforeEach(() => {
-    listeners = [];
-    mockMatches = false;
-    originalMatchMedia = window.matchMedia;
-
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: () => ({
-        get matches() {
-          return mockMatches;
-        },
-        media: '(prefers-color-scheme: dark)',
-        addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
-          listeners.push(listener);
-        },
-        removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
-          listeners = listeners.filter((item) => item !== listener);
-        },
-      }),
-    });
-  });
-
   afterEach(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: originalMatchMedia,
-    });
+    vi.restoreAllMocks();
     delete document.documentElement.dataset['theme'];
     document.documentElement.style.removeProperty('color-scheme');
   });
 
-  it('should detect initial dark system preference and apply data-theme', () => {
-    mockMatches = true;
+  it('should follow matchMedia changes in system mode and honor explicit overrides', () => {
+    const listeners: ((event: MediaQueryListEvent) => void)[] = [];
+    const addListener = vi.fn((_type: string, cb: (event: MediaQueryListEvent) => void) => {
+      listeners.push(cb);
+    });
+    const removeListener = vi.fn();
+
+    vi.stubGlobal('matchMedia', vi.fn(() => ({
+      matches: true,
+      media: '(prefers-color-scheme: dark)',
+      addEventListener: addListener,
+      removeEventListener: removeListener,
+    })));
+
     TestBed.configureTestingModule({});
     const service = TestBed.inject(ThemeService);
     TestBed.tick();
 
     expect(service.systemTheme()).toBe('dark');
-    expect(service.activeTheme()).toBe('dark');
-    expect(TestBed.inject(DOCUMENT).documentElement.dataset['theme']).toBe('dark');
-  });
-
-  it('should allow overriding theme preference and reverting to system', () => {
-    mockMatches = false;
-    TestBed.configureTestingModule({});
-    const service = TestBed.inject(ThemeService);
-    TestBed.tick();
-
-    expect(service.activeTheme()).toBe('light');
-
-    service.setPreference('dark');
-    TestBed.tick();
     expect(service.activeTheme()).toBe('dark');
     expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
 
-    mockMatches = true;
-    for (const listener of listeners) {
-      listener({ matches: true } as MediaQueryListEvent);
-    }
-    TestBed.tick();
-    expect(service.systemTheme()).toBe('dark');
-
+    // Explicit override ignores OS theme changes.
     service.setPreference('light');
     TestBed.tick();
     expect(service.activeTheme()).toBe('light');
     expect(document.documentElement.dataset['theme']).toBe('light');
 
+    listeners[0]?.({ matches: true } as MediaQueryListEvent);
+    TestBed.tick();
+    expect(service.activeTheme()).toBe('light');
+
+    // Returning to system tracks OS changes again.
+    listeners[0]?.({ matches: false } as MediaQueryListEvent);
     service.setPreference('system');
     TestBed.tick();
-    expect(service.activeTheme()).toBe('dark');
-    expect(document.documentElement.dataset['theme']).toBe('dark');
+    expect(service.activeTheme()).toBe('light');
+    expect(document.documentElement.dataset['theme']).toBe('light');
+
+    TestBed.resetTestingModule();
+    expect(removeListener).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it('should initialize safely under SSR without touching document theme attributes', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+    });
+    const service = TestBed.inject(ThemeService);
+    TestBed.tick();
+
+    expect(service.activeTheme()).toBe('light');
+    expect(document.documentElement.dataset['theme']).toBeUndefined();
   });
 });

@@ -8,7 +8,7 @@ appPointerGesture
 [class.panel-layer-secondary-selection]="isSecondarySelection()"
 (gestureTap)="onCardTap($event)"
 (gestureHold)="onCardHold()"
-(gestureDoubleTap)="onCardDoubleTap()"
+(gestureDoubleTap)="onCardDoubleTap($event)"
 >
   <div class="panel-layer-icon-container">
     <app-inline-svg
@@ -28,7 +28,7 @@ appPointerGesture
       class="panel-layer-field"
       appScrubbableField
       [scrubDisabled]="grapheme().locked"
-      (scrubStart)="onScrubStart()"
+      (scrubStart)="onScrubStart('x')"
       (scrubDelta)="onScrubDelta('x', $event)"
       (scrubEnd)="onScrubEnd()"
       (submit)="$event.preventDefault()"
@@ -52,7 +52,7 @@ appPointerGesture
       class="panel-layer-field"
       appScrubbableField
       [scrubDisabled]="grapheme().locked"
-      (scrubStart)="onScrubStart()"
+      (scrubStart)="onScrubStart('y')"
       (scrubDelta)="onScrubDelta('y', $event)"
       (scrubEnd)="onScrubEnd()"
       (submit)="$event.preventDefault()"
@@ -77,7 +77,7 @@ appPointerGesture
         class="panel-layer-field"
         appScrubbableField
         [scrubDisabled]="grapheme().locked"
-        (scrubStart)="onScrubStart()"
+        (scrubStart)="onScrubStart('rot')"
         (scrubDelta)="onScrubDelta('rot', $event)"
         (scrubEnd)="onScrubEnd()"
         (submit)="$event.preventDefault()"

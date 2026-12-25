@@ -160,7 +160,8 @@ export class UndoRedoService {
     currentUndo.push(command);
     if (currentUndo.length > this.maxHistoryLength) {
       const evicted = currentUndo.shift();
-      if (evicted && evicted === this.savedCommand()) {
+      const saved = this.savedCommand();
+      if (evicted && (evicted === saved || saved === null)) {
         this.savedCommand.set(UNREACHABLE_SAVE_STATE);
       }
 
@@ -303,10 +304,6 @@ export class UndoRedoService {
         this.savedCommand.set(UNREACHABLE_SAVE_STATE);
       }
 
-      if (saved === null) {
-        this.savedCommand.set(UNREACHABLE_SAVE_STATE);
-      }
-
       for (const command of redo) {
         command.destroy?.();
       }
@@ -321,7 +318,7 @@ export class UndoRedoService {
       const evicted = current.slice(0, current.length - this.maxHistoryLength);
       const saved = this.savedCommand();
       for (const command of evicted) {
-        if (command === saved) {
+        if (command === saved || saved === null) {
           this.savedCommand.set(UNREACHABLE_SAVE_STATE);
         }
 

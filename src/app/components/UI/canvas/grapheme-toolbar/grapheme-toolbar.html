@@ -61,6 +61,7 @@
               (gestureDragMove)="onRotateDragMove($event)"
               (gestureDragEnd)="onRotateDragEnd()"
               (gestureTap)="onRotateTap($event)"
+              (gestureDoubleTap)="onRotateTap($event)"
               (gestureHold)="onRotateHold()"
               >
                 <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/rotate.svg'"></app-inline-svg>
@@ -77,7 +78,7 @@
                 <app-inline-svg
                 class="icon"
                 aria-hidden="true"
-                [src]="isFlipped() ? 'icons/flip_flipped.svg' : 'icons/flip_unflipped.svg'"
+                [src]="isFlipIconFlipped() ? 'icons/flip_flipped.svg' : 'icons/flip_unflipped.svg'"
                 ></app-inline-svg>
               </button>
             }

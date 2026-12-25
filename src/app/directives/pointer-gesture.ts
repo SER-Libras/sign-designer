@@ -113,6 +113,7 @@ export class PointerGesture {
   private draggingPointerId: number | null = null;
   private holdTimerId: number | null = null;
   private holdFired = false;
+  private pinchActive = false;
   private lastTapTime = 0;
   private lastTapX = 0;
   private lastTapY = 0;
@@ -175,6 +176,7 @@ export class PointerGesture {
         }
       }, PointerGesture.HOLD_THRESHOLD_MS);
     } else if (this.pointers.size === 2 && this.enablePinchZoom()) {
+      this.pinchActive = true;
       this.clearHoldTimer();
       if (this.draggingPointerId !== null) {
         this.gestureDragEnd.emit({
@@ -280,11 +282,19 @@ export class PointerGesture {
         pointerType: tracked.pointerType,
         originalEvent: event,
       });
+      if (this.pointers.size === 0) {
+        this.pinchActive = false;
+      }
       return;
     }
 
+    const wasPinch = this.pinchActive;
+    if (this.pointers.size === 0) {
+      this.pinchActive = false;
+    }
+
     const elapsed = Date.now() - tracked.startTime;
-    if (!this.holdFired && elapsed < PointerGesture.HOLD_THRESHOLD_MS && this.pointers.size === 0) {
+    if (!wasPinch && !this.holdFired && elapsed < PointerGesture.HOLD_THRESHOLD_MS && this.pointers.size === 0) {
       if (this.stopEventPropagation()) {
         event.stopPropagation();
       }
@@ -334,6 +344,9 @@ export class PointerGesture {
 
     this.clearHoldTimer();
     this.pointers.delete(pointerId);
+    if (this.pointers.size === 0) {
+      this.pinchActive = false;
+    }
 
     if (this.draggingPointerId === pointerId) {
       this.draggingPointerId = null;

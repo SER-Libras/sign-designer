@@ -150,14 +150,15 @@ export class CanvasGrapheme {
 
     const grapheme = this.grapheme();
     const previousMainId = this.selectionService.mainSelectedId();
+    const isMulti = event.ctrlKey || event.metaKey || event.shiftKey;
 
-    if (event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (isMulti) {
       this.selectionService.toggleMultiSelect(grapheme.id);
     } else {
       this.selectionService.selectOnly(grapheme.id);
     }
 
-    if (attachmentId !== null && grapheme.type === 'head') {
+    if (!isMulti && attachmentId !== null && grapheme.type === 'head') {
       // Only select/toggle an attachment when its parent head was already the main selection.
       if (previousMainId === grapheme.id) {
         const currentAttach = this.selectionService.selectedAttachmentId();

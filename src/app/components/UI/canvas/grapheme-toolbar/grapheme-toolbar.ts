@@ -57,6 +57,19 @@ export class GraphemeToolbar {
     return grapheme ? this.specsService.isFlipped(grapheme) : false;
   });
 
+  protected readonly isFlipIconFlipped = computed<boolean>(() => {
+    const grapheme = this.mainGrapheme();
+    if (!grapheme) {
+      return false;
+    }
+
+    if (grapheme.type === 'location') {
+      return !this.specsService.isLocationPrimaryOrientation(grapheme.specId);
+    }
+
+    return this.specsService.isFlipped(grapheme);
+  });
+
   protected readonly toolbarStyle = computed(() => {
     const grapheme = this.mainGrapheme();
     if (!grapheme) {
@@ -66,7 +79,7 @@ export class GraphemeToolbar {
     const scale = this.viewportService.scale();
     const attachmentId = this.selectedAttachmentId();
 
-    if (attachmentId !== null && grapheme.type === 'head') {
+    if (!grapheme.locked && attachmentId !== null && grapheme.type === 'head') {
       const attachFootprint = this.specsService.getAttachmentMaxFootprint(attachmentId);
       const centerX = grapheme.x + (attachFootprint.left + attachFootprint.right) / 2;
       const topY = grapheme.y + attachFootprint.top;

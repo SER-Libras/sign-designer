@@ -418,11 +418,17 @@ export class TransformService {
    * Begins Blender-style keyboard modal movement (`G` / `M`).
    */
   public startKeyboardMove(): void {
-    if (!this.selectionService.hasSelection()) {
+    const mode = this.mode();
+    if (
+      !this.selectionService.hasSelection() ||
+      mode === 'keyboard-move' ||
+      mode === 'pointer-move' ||
+      mode === 'pointer-rotate'
+    ) {
       return;
     }
 
-    if (this.mode() === 'keyboard-rotate') {
+    if (mode === 'keyboard-rotate') {
       this.cancelKeyboardTransform();
     }
 
@@ -469,7 +475,7 @@ export class TransformService {
    */
   public startKeyboardRotate(): void {
     const main = this.selectionService.mainSelectedGrapheme();
-    if (!main || this.isRotating() || !this.specsService.isRotatable(main)) {
+    if (!main || this.mode() === 'pointer-move' || this.isRotating() || !this.specsService.isRotatable(main)) {
       return;
     }
 
@@ -558,20 +564,26 @@ export class TransformService {
     fromY: number,
     toX: number,
     toY: number,
-    coalesce = false,
+    coalesce: boolean | string = false,
   ): void {
     const target = this.documentService.getById(id);
-    if (!target || target.locked || (fromX === toX && fromY === toY)) {
+    if (!target || target.locked || (target.x === toX && target.y === toY && fromX === toX && fromY === toY)) {
       return;
     }
 
+    const coalesceKey = typeof coalesce === 'string'
+      ? coalesce
+      : (coalesce ? `field-move:${id}` : null);
+
     this.documentService.updateGrapheme(id, (grapheme) => ({ ...grapheme, x: toX, y: toY }));
-    this.undoRedoService.execute(new MoveGraphemesCommand(
-      'Mover grafema',
-      [{ id, fromX, fromY, toX, toY }],
-      this.documentService,
-      coalesce ? `field-move:${id}` : null,
-    ));
+    if (coalesceKey !== null || fromX !== toX || fromY !== toY) {
+      this.undoRedoService.execute(new MoveGraphemesCommand(
+        'Mover grafema',
+        [{ id, fromX, fromY, toX, toY }],
+        this.documentService,
+        coalesceKey,
+      ));
+    }
   }
 
   /**
@@ -588,7 +600,7 @@ export class TransformService {
     oldAngle: number,
     newAngle: number,
     finalize: boolean,
-    coalesce = false,
+    coalesce: boolean | string = false,
   ): void {
     const target = this.documentService.getById(id);
     if (!target || target.locked || !this.specsService.isRotatable(target)) {
@@ -599,13 +611,17 @@ export class TransformService {
       ? this.specsService.normalizeAngle(newAngle, true, true)
       : this.specsService.normalizeAngle(newAngle, false, false);
 
+    const coalesceKey = typeof coalesce === 'string'
+      ? coalesce
+      : (coalesce ? `field-rot:${id}` : null);
+
     this.documentService.updateGrapheme(id, (grapheme) => this.applyAngleToGrapheme(grapheme, normalized));
-    if (oldAngle !== normalized) {
+    if (coalesceKey !== null || oldAngle !== normalized) {
       this.undoRedoService.execute(new RotateGraphemesCommand(
         'Rotacionar grafema',
         [{ id, oldAngle, newAngle: normalized }],
         this.documentService,
-        coalesce ? `field-rot:${id}` : null,
+        coalesceKey,
       ));
     }
   }

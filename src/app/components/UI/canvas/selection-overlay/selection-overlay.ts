@@ -45,7 +45,6 @@ export class SelectionOverlay {
 
     return selected.map((grapheme) => {
       const footprint = this.specsService.getEffectiveMaxFootprint(grapheme);
-      const centerOffset = this.specsService.getCenterOffset(grapheme);
       const canvasPoint = this.viewportService.graphemeToCanvas({ x: grapheme.x, y: grapheme.y });
       const flipped = this.specsService.isFlipped(grapheme);
       const rotatable = this.specsService.isRotatable(grapheme);
@@ -54,7 +53,7 @@ export class SelectionOverlay {
       const widthPx = (footprint.right - footprint.left) * scale;
       const heightPx = (footprint.bottom - footprint.top) * scale;
       const originX = (flipped ? footprint.right : -footprint.left) * scale;
-      const originY = centerOffset.y * scale;
+      const originY = -footprint.top * scale;
 
       return {
         id: grapheme.id,
