@@ -1,0 +1,47 @@
+.add-menu {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 0.5rem;
+  padding: 0.5rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--popup-scrollbar-color);
+  width: 100%;
+  max-height: 100%;
+  border-radius: 0.25rem;
+  box-shadow: var(--elevation-popup);
+  background-color: var(--popup-bg);
+}
+
+.add-menu-item {
+  width: 100%;
+  height: 0;
+  padding-top: 100%;
+  position: relative;
+}
+
+.add-menu-item-icon {
+  width: calc(100% - 0.5rem);
+  height: calc(100% - 0.5rem);
+}
+
+.add-menu-item button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border-radius: 1rem;
+  border: 2px solid var(--popup-item-border);
+  cursor: pointer;
+}
+
+.add-menu-item:focus-within button {
+  outline: 2px solid var(--popup-item-border);
+  border-radius: 1rem;
+}

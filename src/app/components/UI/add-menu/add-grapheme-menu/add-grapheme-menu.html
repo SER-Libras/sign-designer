@@ -1,0 +1,24 @@
+<div
+class="add-menu-container"
+[style.width]="width()"
+[style.height]="menuHeight()"
+>
+  <div class="add-menu" role="menu">
+    @for (item of items(); track item.id) {
+      <div class="add-menu-item" role="none">
+        <button
+        type="button"
+        role="menuitem"
+        [attr.aria-label]="getItemAriaLabel(item)"
+        (click)="onSelectItem(item)"
+        >
+          <app-inline-svg
+          class="add-menu-item-icon uninteractive"
+          aria-hidden="true"
+          [src]="item.src"
+          ></app-inline-svg>
+        </button>
+      </div>
+    }
+  </div>
+</div>

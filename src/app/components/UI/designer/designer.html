@@ -1,0 +1,58 @@
+<div class="designer-shell">
+  <header class="header"></header>
+
+  <main class="workspace">
+    <app-resizable-panel [resizeAriaLabel]="'Redimensionar painel de camadas'">
+      <app-canvas
+      #canvas
+      canvas
+      [menuOpen]="menuOpen()"
+      (addAttachRequested)="onToolbarAddAttachRequested($event)"
+      ></app-canvas>
+
+      <app-layers-panel
+      #layersPanel
+      panel
+      (addGraphemeRequested)="onAddGraphemeRequested($event)"
+      (exportRequested)="onExportRequested()"
+      (addAttachRequested)="onLayerAddAttachRequested($event)"
+      ></app-layers-panel>
+    </app-resizable-panel>
+  </main>
+
+  <div class="sr-only" aria-live="polite" aria-atomic="true">
+    {{ announcement() }}
+  </div>
+
+  @if (activeMenu() === 'grapheme') {
+    <div
+    #addTypeMenu
+    class="add-menu-overlay"
+    [style.top]="addMenuTop()"
+    [style.left]="addMenuLeft()"
+    [style.right]="addMenuRight()"
+    >
+      <app-add-type-menu
+      [width]="addMenuWidthPx + 'px'"
+      (itemSelected)="onMenuAddSelected($event)"
+      ></app-add-type-menu>
+    </div>
+  }
+
+  @if (activeMenu() === 'attach') {
+    <div
+    #addAttachMenu
+    class="add-menu-overlay"
+    [style.top]="addMenuTop()"
+    [style.left]="addMenuLeft()"
+    [style.right]="addMenuRight()"
+    >
+      <app-add-grapheme-menu
+      [category]="'attach'"
+      [width]="addMenuWidthPx + 'px'"
+      [height]="addAttachMenuHeightPx() + 'px'"
+      (itemSelected)="onMenuAddSelected($event)"
+      ></app-add-grapheme-menu>
+    </div>
+  }
+</div>

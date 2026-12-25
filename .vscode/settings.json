@@ -1,22 +1,32 @@
 {
-    "cSpell.words": [
-        "attachs",
-        "doubletap",
-        "faceexp",
-        "flippable",
-        "gesturable",
-        "handconf",
-        "interactjs",
-        "precomposed",
-        "svgdotjs",
-        "Unconstrain",
-        "UNFLIPPABLE",
-        "unflipped",
-        "uninteractive",
-        "unlistener",
-        "Unlistener",
-        "unlisteners",
-        "UNROTATABLE",
-        "unrotated"
-    ]
+  "editor.tabSize": 2,
+  "cSpell.words": [
+    "doubletap",
+    "faceexp",
+    "flippable",
+    "grapheme",
+    "graphemes",
+    "handconf",
+    "hitbox",
+    "Libras",
+    "precomposed",
+    "rotatable",
+    "scrubbable",
+    "SER",
+    "Unconstrain",
+    "UNFLIPPABLE",
+    "unflipped",
+    "uninteractive",
+    "unlisten",
+    "unlistener",
+    "unlisteners",
+    "UNROTATABLE",
+    "unrotated",
+    "viewbox"
+  ],
+  "search.exclude": {
+    "**/.agents/**": true,
+    "**/llms-full.txt": true,
+    "**/llms.txt": true
+  }
 }

@@ -1,0 +1,33 @@
+@for (box of boxes(); track box.id) {
+  <div
+  class="grapheme-selection-bounding-box uninteractive"
+  [class.main-selection]="box.isMain"
+  [class.secondary-selection]="!box.isMain"
+  [attr.data-selection-id]="box.id"
+  [style.top.px]="box.topPx"
+  [style.left.px]="box.leftPx"
+  [style.width.px]="box.widthPx"
+  [style.height.px]="box.heightPx"
+  [style.transform-origin]="box.transformOrigin"
+  [style.transform]="box.transform"
+  ></div>
+}
+
+@if (rotationCenter(); as center) {
+  <div
+  class="grapheme-center uninteractive"
+  appPointerGesture
+  [stopEventPropagation]="true"
+  [style.top]="center.top"
+  [style.left]="center.left"
+  (gestureDragStart)="onCenterDragStart($event, center.id)"
+  (gestureDragMove)="onCenterDragMove($event)"
+  (gestureDragEnd)="onCenterDragEnd()"
+  >
+    <app-inline-svg
+    class="icon"
+    aria-hidden="true"
+    [src]="'icons/center.svg'"
+    ></app-inline-svg>
+  </div>
+}

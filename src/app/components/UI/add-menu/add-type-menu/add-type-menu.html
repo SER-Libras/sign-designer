@@ -1,0 +1,54 @@
+<div
+#addTypeMenu
+class="add-type-menu uninteractive"
+role="menu"
+appListNavigation
+[style.width]="width()"
+>
+  @for (option of options; track option.category) {
+    <div class="add-type-row" data-nav-item role="none">
+      <button
+      type="button"
+      class="add-type-item"
+      role="menuitem"
+      data-nav-main
+      [attr.aria-haspopup]="option.hasSubMenu ? 'menu' : null"
+      [attr.aria-expanded]="option.hasSubMenu ? activeCategory() === option.category : null"
+      (mouseover)="onItemHover($event, option)"
+      (focus)="onItemFocus($event, option)"
+      (mouseleave)="onItemLeave()"
+      (keydown)="onItemKeyDown($event, option)"
+      (click)="onItemClick($event, option)"
+      >
+        <app-inline-svg
+        class="add-type-item-icon"
+        aria-hidden="true"
+        [src]="option.iconSrc"
+        ></app-inline-svg>
+        <span class="add-type-item-text">{{ option.name }}</span>
+        @if (option.hasSubMenu) {
+          <app-inline-svg
+          class="add-type-forward"
+          aria-hidden="true"
+          [src]="'icons/forward.svg'"
+          ></app-inline-svg>
+        }
+      </button>
+
+      @if (option.hasSubMenu && activeCategory() === option.category) {
+        <div class="submenu-anchor">
+          <app-add-grapheme-menu
+          class="add-submenu"
+          [category]="activeCategory()!"
+          [width]="subMenuWidthPx + 'px'"
+          [height]="subMenuHeightPx() + 'px'"
+          [style.top]="subMenuTop()"
+          [style.left]="subMenuLeft()"
+          [style.right]="subMenuRight()"
+          (itemSelected)="onSubMenuSelect($event)"
+          ></app-add-grapheme-menu>
+        </div>
+      }
+    </div>
+  }
+</div>

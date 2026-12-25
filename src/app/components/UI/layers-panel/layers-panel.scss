@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.layers-panel-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.panel-top-buttons-container {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  height: 5rem;
+}
+
+.panel-add-button {
+  width: calc(100% - 3.5rem);
+  height: 3rem;
+  border-radius: 0.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: var(--elevation-control);
+  background-color: var(--add-btn-bg);
+  border: 2px outset var(--add-btn-border);
+  color: var(--add-btn-fg);
+}
+
+.add-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.add-text {
+  font-family: sans-serif;
+  font-weight: bold;
+  font-size: 1rem;
+  width: calc(100% - 2rem);
+}
+
+.export-button {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: var(--elevation-control);
+  background-color: var(--export-btn-bg);
+  border: 2px outset var(--export-btn-border);
+}
+
+.export-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.panel-layers-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-scrollbar-thumb) var(--panel-scrollbar-track);
+}

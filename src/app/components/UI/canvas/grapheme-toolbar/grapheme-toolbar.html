@@ -1,0 +1,136 @@
+@if (visible() && mainGrapheme(); as grapheme) {
+  @if (toolbarStyle(); as style) {
+    <div
+    class="grapheme-toolbar uninteractive"
+    role="toolbar"
+    aria-label="Ações do grafema selecionado"
+    [style.top]="style.top"
+    [style.left]="style.left"
+    [style.width]="style.width"
+    (pointerdown)="$event.stopPropagation()"
+    >
+      @if (!grapheme.locked) {
+        @if (selectedAttachmentId() === null) {
+          @if (grapheme.type === 'head') {
+            <button
+            type="button"
+            class="toolbar-item add-attach-button uninteractive"
+            aria-label="Adicionar anexo à cabeça"
+            title="Adicionar anexo"
+            (click)="onAddAttachClick($event)"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/add.svg'"></app-inline-svg>
+            </button>
+            <button
+            type="button"
+            class="toolbar-item uninteractive"
+            aria-label="Bloquear grafema"
+            title="Bloquear"
+            (click)="onLockClick()"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/unlocked.svg'"></app-inline-svg>
+            </button>
+            <button
+            type="button"
+            class="toolbar-item uninteractive"
+            aria-label="Duplicar grafema"
+            title="Duplicar"
+            (click)="onDuplicateClick()"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/duplicate.svg'"></app-inline-svg>
+            </button>
+            <button
+            type="button"
+            class="toolbar-item uninteractive"
+            aria-label="Excluir grafema"
+            title="Excluir"
+            (click)="onDeleteClick()"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/delete.svg'"></app-inline-svg>
+            </button>
+          } @else {
+            @if (isRotatable()) {
+              <button
+              type="button"
+              class="toolbar-item rotation-handle uninteractive"
+              aria-label="Rotacionar grafema"
+              title="Rotacionar"
+              appPointerGesture
+              [stopEventPropagation]="true"
+              (gestureDragStart)="onRotateDragStart($event)"
+              (gestureDragMove)="onRotateDragMove($event)"
+              (gestureDragEnd)="onRotateDragEnd()"
+              (gestureTap)="onRotateTap($event)"
+              (gestureHold)="onRotateHold()"
+              >
+                <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/rotate.svg'"></app-inline-svg>
+              </button>
+            }
+            @if (isFlippable()) {
+              <button
+              type="button"
+              class="toolbar-item uninteractive"
+              aria-label="Virar grafema"
+              title="Virar"
+              (click)="onFlipClick()"
+              >
+                <app-inline-svg
+                class="icon"
+                aria-hidden="true"
+                [src]="isFlipped() ? 'icons/flip_flipped.svg' : 'icons/flip_unflipped.svg'"
+                ></app-inline-svg>
+              </button>
+            }
+            <button
+            type="button"
+            class="toolbar-item uninteractive"
+            aria-label="Bloquear grafema"
+            title="Bloquear"
+            (click)="onLockClick()"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/unlocked.svg'"></app-inline-svg>
+            </button>
+            <button
+            type="button"
+            class="toolbar-item uninteractive"
+            aria-label="Duplicar grafema"
+            title="Duplicar"
+            (click)="onDuplicateClick()"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/duplicate.svg'"></app-inline-svg>
+            </button>
+            <button
+            type="button"
+            class="toolbar-item uninteractive"
+            aria-label="Excluir grafema"
+            title="Excluir"
+            (click)="onDeleteClick()"
+            >
+              <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/delete.svg'"></app-inline-svg>
+            </button>
+          }
+        } @else {
+          <button
+          type="button"
+          class="toolbar-item uninteractive"
+          aria-label="Excluir anexo selecionado"
+          title="Excluir anexo"
+          (click)="onDeleteAttachClick()"
+          >
+            <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/delete.svg'"></app-inline-svg>
+          </button>
+        }
+      } @else {
+        <button
+        type="button"
+        class="toolbar-item uninteractive"
+        aria-label="Desbloquear grafema"
+        title="Desbloquear"
+        (click)="onLockClick()"
+        >
+          <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/locked.svg'"></app-inline-svg>
+        </button>
+      }
+    </div>
+  }
+}

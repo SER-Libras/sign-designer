@@ -1,0 +1,39 @@
+<div class="layers-panel-root">
+  <div class="panel-top-buttons-container">
+    <button
+    #addButton
+    type="button"
+    class="panel-add-button panel-content"
+    id="panel-add-button"
+    aria-label="Adicionar grafema"
+    (click)="onAddClick()"
+    >
+      <app-inline-svg class="add-icon" aria-hidden="true" [src]="'icons/plus.svg'"></app-inline-svg>
+      <span class="add-text">Adicionar</span>
+    </button>
+
+    <button
+    type="button"
+    class="export-button panel-content"
+    aria-label="Exportar sinal em SVG"
+    title="Exportar SVG (Ctrl+E)"
+    (click)="onExportClick()"
+    >
+      <app-inline-svg class="export-icon" aria-hidden="true" [src]="'icons/export.svg'"></app-inline-svg>
+    </button>
+  </div>
+
+  <div
+  class="panel-layers-container"
+  role="list"
+  aria-label="Camadas do sinal"
+  appListNavigation
+  >
+    @for (grapheme of signDocumentService.graphemes(); track grapheme.id) {
+      <app-layer-item
+      [grapheme]="grapheme"
+      (addAttachRequested)="onLayerAddAttach($event)"
+      ></app-layer-item>
+    }
+  </div>
+</div>

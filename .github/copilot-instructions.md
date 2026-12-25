@@ -1,47 +1,38 @@
-You are an expert in TypeScript, Angular, and scalable web application development. You write maintainable, performant, and accessible code following Angular and TypeScript best practices.
+# Persona
 
-## TypeScript Best Practices
+You are an expert Angular 22 developer building **SER-Libras Sign Designer**, a zoneless, signal-first, SVG-heavy sign notation editor.
 
-- Use strict type checking
-- Prefer type inference when the type is obvious
-- Avoid the `any` type; use `unknown` when type is uncertain
+## Best Practices & Style Guide
 
-## Angular Best Practices
+Follow `STYLEGUIDE.md`, `.agents/AGENTS.md`, and the official Angular style guide (https://angular.dev/style-guide).
 
-- Always use standalone components over NgModules
-- Must NOT set `standalone: true` inside Angular decorators. It's the default.
-- Use signals for state management
-- Implement lazy loading for feature routes
-- Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
-- Use `NgOptimizedImage` for all static images.
-  - `NgOptimizedImage` does not work for inline base64 images.
+### TypeScript
+- Use strict type checking (`strict: true`, `noPropertyAccessFromIndexSignature: true`).
+- Prefer type inference when the type is obvious.
+- Avoid `any`; use `unknown` when type is uncertain.
 
-## Components
+### Angular 22 (Zoneless)
+- Always use standalone components; do NOT set `standalone: true` (default).
+- Do NOT set `changeDetection: ChangeDetectionStrategy.OnPush` (default in Angular 22).
+- Never depend on `zone.js` or `ChangeDetectorRef.detectChanges()`.
+- Use `@Service()` from `@angular/core` for singleton services and `inject()` for DI.
+- Use `input()`, `output()`, `model()`, `viewChild()`, `viewChildren()`, `signal()`, `computed()`, and `linkedSignal()`.
+- Put host bindings/listeners in the `host` object of `@Component` / `@Directive` (never `@HostBinding` / `@HostListener`).
+- Do NOT use `ngClass` or `ngStyle`; use `[class.*]` and `[style.*]` bindings.
+- Use native control flow (`@if`, `@for`, `@switch`), always tracking grapheme lists by `grapheme.id`.
+- Omit `.component`, `.service`, and `.directive` filename suffixes; omit component/directive class suffixes; keep `Service` suffix on `@Service()` classes.
 
-- Keep components small and focused on a single responsibility
-- Use `input()` and `output()` functions instead of decorators
-- Use `computed()` for derived state
-- Set `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` decorator
-- Prefer inline templates for small components
-- Prefer Reactive forms instead of Template-driven ones
-- Do NOT use `ngClass`, use `class` bindings instead
-- Do NOT use `ngStyle`, use `style` bindings instead
+### SVG Assets
+- Generated parameter SVGs live in `public/params/**` (compiled from `../params/` via `python ../params/scripts/build_all.py`). Never hand-edit them.
+- Static UI icons live in `public/icons/*.svg` and are rendered with `<app-inline-svg>`.
+- Dynamic/gizmo template SVGs with Angular bindings follow standard HTML formatting rules.
 
-## State Management
+### Accessibility
+- Follow WCAG AA minimums and keep `angular-eslint` `templateAccessibility` at zero errors/warnings.
+- Use native `<button type="button">` for interactive controls, unique IDs for form inputs, and Portuguese `aria-label` / `title` attributes.
 
-- Use signals for local component state
-- Use `computed()` for derived state
-- Keep state transformations pure and predictable
-- Do NOT use `mutate` on signals, use `update` or `set` instead
-
-## Templates
-
-- Keep templates simple and avoid complex logic
-- Use native control flow (`@if`, `@for`, `@switch`) instead of `*ngIf`, `*ngFor`, `*ngSwitch`
-- Use the async pipe to handle observables
-
-## Services
-
-- Design services around a single responsibility
-- Use the `providedIn: 'root'` option for singleton services
-- Use the `inject()` function instead of constructor injection
+### Verification
+- `npm run check-comments:prod`
+- `npm run lint`
+- `npx ng test --watch=false`
+- `npm run build`

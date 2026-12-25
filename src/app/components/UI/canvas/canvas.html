@@ -1,0 +1,26 @@
+<div
+#canvasElement
+class="designer-canvas uninteractive"
+id="designer-canvas"
+tabindex="-1"
+appPointerGesture
+[enablePinchZoom]="true"
+(mousedown)="onMouseDown($event)"
+(gestureDragMove)="onBackgroundDragMove($event)"
+(gestureTap)="onBackgroundTap()"
+(gesturePinchMove)="onPinchMove($event)"
+>
+  <div class="canvas-graphemes-layer">
+    @for (grapheme of signDocumentService.graphemes(); track grapheme.id) {
+      <app-canvas-grapheme [grapheme]="grapheme"></app-canvas-grapheme>
+    }
+  </div>
+
+  <app-selection-overlay></app-selection-overlay>
+
+  <app-grapheme-toolbar
+  (addAttachRequested)="onAddAttachRequested($event)"
+  ></app-grapheme-toolbar>
+
+  <app-rotation-gizmo></app-rotation-gizmo>
+</div>

@@ -1,0 +1,33 @@
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grapheme-selection-bounding-box {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.main-selection {
+  outline: 2px solid var(--selection-primary-color);
+}
+
+.secondary-selection {
+  outline: 2px solid var(--selection-secondary-color);
+}
+
+.grapheme-center {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 7;
+  width: 1.375rem;
+  height: 1.375rem;
+  cursor: move;
+}
+
+.icon {
+  width: 100%;
+  height: 100%;
+}

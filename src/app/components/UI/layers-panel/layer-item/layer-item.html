@@ -1,0 +1,196 @@
+<div
+class="panel-layer panel-content"
+role="listitem"
+data-nav-item
+appPointerGesture
+[attr.data-grapheme-id]="grapheme().id"
+[class.panel-layer-main-selection]="isMainSelection()"
+[class.panel-layer-secondary-selection]="isSecondarySelection()"
+(gestureTap)="onCardTap($event)"
+(gestureHold)="onCardHold()"
+(gestureDoubleTap)="onCardDoubleTap()"
+>
+  <div class="panel-layer-icon-container">
+    <app-inline-svg
+    class="panel-layer-icon uninteractive"
+    aria-hidden="true"
+    [src]="iconSrc()"
+    ></app-inline-svg>
+  </div>
+
+  <div class="panel-layer-content">
+    <div class="panel-layer-text-container">
+      <div class="panel-layer-text">{{ displayName() }}</div>
+    </div>
+
+    <div class="panel-layer-properties-container">
+      <form
+      class="panel-layer-field"
+      appScrubbableField
+      [scrubDisabled]="grapheme().locked"
+      (scrubStart)="onScrubStart()"
+      (scrubDelta)="onScrubDelta('x', $event)"
+      (scrubEnd)="onScrubEnd()"
+      (submit)="$event.preventDefault()"
+      >
+        <label [for]="xInputId()" class="panel-layer-label">x:</label>
+        <input
+        type="number"
+        class="panel-layer-input uninteractive"
+        [id]="xInputId()"
+        [class.panel-layer-input-dragging]="draggingField()"
+        [readOnly]="grapheme().locked"
+        [disabled]="draggingField()"
+        [value]="grapheme().x"
+        (focus)="onFieldFocus('x')"
+        (input)="onFieldInput($event, 'x')"
+        (change)="onFieldChange($event, 'x')"
+        />
+      </form>
+
+      <form
+      class="panel-layer-field"
+      appScrubbableField
+      [scrubDisabled]="grapheme().locked"
+      (scrubStart)="onScrubStart()"
+      (scrubDelta)="onScrubDelta('y', $event)"
+      (scrubEnd)="onScrubEnd()"
+      (submit)="$event.preventDefault()"
+      >
+        <label [for]="yInputId()" class="panel-layer-label">y:</label>
+        <input
+        type="number"
+        class="panel-layer-input uninteractive"
+        [id]="yInputId()"
+        [class.panel-layer-input-dragging]="draggingField()"
+        [readOnly]="grapheme().locked"
+        [disabled]="draggingField()"
+        [value]="grapheme().y"
+        (focus)="onFieldFocus('y')"
+        (input)="onFieldInput($event, 'y')"
+        (change)="onFieldChange($event, 'y')"
+        />
+      </form>
+
+      @if (isRotatable()) {
+        <form
+        class="panel-layer-field"
+        appScrubbableField
+        [scrubDisabled]="grapheme().locked"
+        (scrubStart)="onScrubStart()"
+        (scrubDelta)="onScrubDelta('rot', $event)"
+        (scrubEnd)="onScrubEnd()"
+        (submit)="$event.preventDefault()"
+        >
+          <label [for]="rotInputId()" class="panel-layer-label">rot:</label>
+          <input
+          type="number"
+          class="panel-layer-input uninteractive"
+          [id]="rotInputId()"
+          [class.panel-layer-input-dragging]="draggingField()"
+          [readOnly]="grapheme().locked"
+          [disabled]="draggingField()"
+          [value]="rotation()"
+          (focus)="onFieldFocus('rot')"
+          (input)="onFieldInput($event, 'rot')"
+          (change)="onFieldChange($event, 'rot')"
+          />
+          <span class="panel-layer-input-rotation-suffix uninteractive" aria-hidden="true">°</span>
+        </form>
+      }
+
+      @if (!grapheme().locked) {
+        @if (isFlippable() && grapheme().type !== 'location') {
+          <button
+          type="button"
+          class="panel-layer-button"
+          data-nav-col="primary-action"
+          data-nav-main
+          [attr.aria-label]="'Virar ' + displayName()"
+          title="Virar"
+          (click)="onFlipClick()"
+          >
+            <app-inline-svg
+            class="icon"
+            aria-hidden="true"
+            [src]="isFlipped() ? 'icons/flip_large_flipped.svg' : 'icons/flip_large_unflipped.svg'"
+            ></app-inline-svg>
+          </button>
+        } @else if (isFlippable() && grapheme().type === 'location') {
+          <button
+          type="button"
+          class="panel-layer-button"
+          data-nav-col="primary-action"
+          data-nav-main
+          [attr.aria-label]="'Virar ' + displayName()"
+          title="Virar"
+          (click)="onFlipClick()"
+          >
+            <app-inline-svg
+            class="icon"
+            aria-hidden="true"
+            [src]="isLocationPrimary() ? 'icons/flip_large_unflipped.svg' : 'icons/flip_large_flipped.svg'"
+            ></app-inline-svg>
+          </button>
+        } @else if (grapheme().type === 'head') {
+          <button
+          type="button"
+          class="panel-layer-button"
+          data-nav-col="primary-action"
+          data-nav-main
+          [attr.aria-label]="'Adicionar anexo em ' + displayName()"
+          title="Adicionar anexo"
+          (click)="onAddAttachClick($event)"
+          >
+            <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/add_large.svg'"></app-inline-svg>
+          </button>
+        }
+
+        <button
+        type="button"
+        class="panel-layer-button"
+        data-nav-col="lock"
+        [attr.aria-label]="'Bloquear ' + displayName()"
+        title="Bloquear"
+        (click)="onLockClick()"
+        >
+          <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/unlocked_large.svg'"></app-inline-svg>
+        </button>
+
+        <button
+        type="button"
+        class="panel-layer-button"
+        data-nav-col="duplicate"
+        [attr.aria-label]="'Duplicar ' + displayName()"
+        title="Duplicar"
+        (click)="onDuplicateClick()"
+        >
+          <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/duplicate_large.svg'"></app-inline-svg>
+        </button>
+
+        <button
+        type="button"
+        class="panel-layer-button"
+        data-nav-col="delete"
+        [attr.aria-label]="'Excluir ' + displayName()"
+        title="Excluir"
+        (click)="onDeleteClick()"
+        >
+          <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/delete_large.svg'"></app-inline-svg>
+        </button>
+      } @else {
+        <button
+        type="button"
+        class="panel-layer-button"
+        data-nav-col="lock"
+        data-nav-main
+        [attr.aria-label]="'Desbloquear ' + displayName()"
+        title="Desbloquear"
+        (click)="onLockClick()"
+        >
+          <app-inline-svg class="icon" aria-hidden="true" [src]="'icons/locked_large.svg'"></app-inline-svg>
+        </button>
+      }
+    </div>
+  </div>
+</div>

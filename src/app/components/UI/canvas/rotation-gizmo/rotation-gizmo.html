@@ -1,0 +1,93 @@
+@for (line of transformService.axisGuideLines(); track line.key) {
+  <div
+  class="axis-line"
+  [class.x-axis-primary]="line.axis === 'x' && line.primary"
+  [class.x-axis-secondary]="line.axis === 'x' && !line.primary"
+  [class.y-axis-primary]="line.axis === 'y' && line.primary"
+  [class.y-axis-secondary]="line.axis === 'y' && !line.primary"
+  [style.top]="line.axis === 'x' ? line.positionPx + 'px' : '0px'"
+  [style.left]="line.axis === 'y' ? line.positionPx + 'px' : '0px'"
+  ></div>
+}
+
+@if (transformService.rotationGizmo(); as gizmo) {
+  <svg
+  id="rotation-line"
+  class="rotation-line"
+  aria-hidden="true"
+  width="4"
+  [attr.height]="gizmo.lineHeightPx"
+  [style.transform]="gizmo.lineTransform"
+  [style.top.px]="gizmo.lineTopPx"
+  [style.left.px]="gizmo.lineLeftPx"
+  >
+    <defs>
+      <pattern
+      id="outlined-line-pattern"
+      patternUnits="userSpaceOnUse"
+      width="4"
+      height="9"
+      style="fill: var(--color-fg)"
+      >
+        <rect
+        style="stroke: var(--color-bg); stroke-width: 1"
+        width="3"
+        height="7"
+        x="0.5"
+        y="0.5"
+        />
+      </pattern>
+    </defs>
+    <rect
+    style="fill: url(#outlined-line-pattern)"
+    width="4"
+    [attr.height]="gizmo.lineHeightPx"
+    />
+  </svg>
+
+  @if (transformService.showRotationCursor()) {
+    <svg
+    id="rotation-cursor"
+    class="rotation-cursor"
+    aria-hidden="true"
+    width="49"
+    height="49"
+    [style.transform]="gizmo.cursorTransform"
+    [style.top.px]="gizmo.cursorTopPx"
+    [style.left.px]="gizmo.cursorLeftPx"
+    >
+      <path
+      style="stroke-width: 4; stroke-linecap: round; stroke: var(--color-bg)"
+      d="M 17,24.5 H 2"
+      />
+      <path
+      style="fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke: var(--color-bg)"
+      d="m 7,19.5 -5,5 5,5"
+      />
+      <path
+      style="stroke-width: 2; stroke-linecap: round; stroke: var(--color-fg)"
+      d="M 17,24.5 H 2"
+      />
+      <path
+      style="fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke: var(--color-fg)"
+      d="m 7,19.5 -5,5 5,5"
+      />
+      <path
+      style="fill: none; stroke-width: 4; stroke-linecap: round; stroke: var(--color-bg)"
+      d="M 32,24.5 H 47"
+      />
+      <path
+      style="fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke: var(--color-bg)"
+      d="m 42,29.5 5,-5 -5,-5"
+      />
+      <path
+      style="stroke-width: 2; stroke-linecap: round; stroke: var(--color-fg)"
+      d="M 32,24.5 H 47"
+      />
+      <path
+      style="fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke: var(--color-fg)"
+      d="m 42,29.5 5,-5 -5,-5"
+      />
+    </svg>
+  }
+}

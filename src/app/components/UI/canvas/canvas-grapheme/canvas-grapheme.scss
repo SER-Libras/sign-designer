@@ -1,0 +1,23 @@
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.head-hitbox {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 0;
+  background-color: transparent;
+}
+
+.grapheme {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.attach {
+  z-index: 2;
+}

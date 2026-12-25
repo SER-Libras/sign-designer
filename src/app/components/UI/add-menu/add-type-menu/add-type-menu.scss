@@ -1,0 +1,76 @@
+.add-type-menu {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.25rem;
+  box-shadow: var(--elevation-popup);
+}
+
+.add-type-row {
+  position: relative;
+}
+
+.add-type-item {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.25rem 0;
+  color: var(--popup-fg);
+  background-color: var(--popup-bg);
+  border: none;
+  border-bottom: 1px solid var(--popup-divider);
+  font-family: sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.add-type-row:first-child .add-type-item {
+  padding-top: 0;
+  border-top-left-radius: 0.25rem;
+  border-top-right-radius: 0.25rem;
+}
+
+.add-type-row:last-child .add-type-item {
+  border-bottom: none;
+  padding-bottom: 0;
+  border-bottom-left-radius: 0.25rem;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.add-type-item-icon {
+  width: 2rem;
+  height: 2rem;
+}
+
+.add-type-forward {
+  width: 1.25rem;
+  height: 2rem;
+}
+
+.add-type-item-text {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  font-family: sans-serif;
+  font-size: 1rem;
+  font-weight: bold;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.submenu-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.add-submenu {
+  position: absolute;
+  pointer-events: auto;
+}

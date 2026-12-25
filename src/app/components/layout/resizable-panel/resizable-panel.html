@@ -1,0 +1,52 @@
+<div
+class="layout-root"
+[class.portrait]="orientation() === 'portrait'"
+[class.landscape]="orientation() === 'landscape'"
+[class.panel-hidden]="hidden()"
+[style.--panel-size.%]="panelSizePercent()"
+[style.--effective-panel-size.%]="effectivePanelSizePercent()"
+>
+  <div class="canvas-slot">
+    <ng-content select="[canvas]"></ng-content>
+  </div>
+
+  <aside class="panel uninteractive" [attr.aria-hidden]="hidden()">
+    <div class="panel-content-container">
+      <ng-content select="[panel]"></ng-content>
+    </div>
+
+    @if (!hidden()) {
+      <div
+      class="panel-resize-border uninteractive"
+      role="separator"
+      tabindex="0"
+      [attr.aria-orientation]="orientation() === 'portrait' ? 'horizontal' : 'vertical'"
+      [attr.aria-valuemin]="minPanelSizePercent()"
+      [attr.aria-valuemax]="maxPanelSizePercent()"
+      [attr.aria-valuenow]="ariaValueNow()"
+      [attr.aria-label]="resizeAriaLabel()"
+      (pointerdown)="onResizePointerDown($event)"
+      (pointermove)="onResizePointerMove($event)"
+      (pointerup)="onResizePointerUp($event)"
+      (pointercancel)="onResizePointerCancel($event)"
+      (keydown)="onResizeKeyDown($event)"
+      ></div>
+    }
+
+    <button
+    type="button"
+    class="show-panel-button uninteractive"
+    [attr.aria-label]="toggleButtonAriaLabel()"
+    [attr.title]="toggleButtonAriaLabel()"
+    [attr.aria-expanded]="!hidden()"
+    (click)="toggleHidden()"
+    >
+      <app-inline-svg
+      class="panel-show-button-icon uninteractive"
+      aria-hidden="true"
+      [src]="'icons/forward.svg'"
+      [style.transform]="toggleIconTransform()"
+      ></app-inline-svg>
+    </button>
+  </aside>
+</div>

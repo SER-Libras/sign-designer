@@ -1,0 +1,52 @@
+:host {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.axis-line {
+  position: fixed;
+  pointer-events: none;
+}
+
+.x-axis-primary,
+.x-axis-secondary {
+  width: 100%;
+  height: 2px;
+}
+
+.y-axis-primary,
+.y-axis-secondary {
+  width: 2px;
+  height: 100%;
+}
+
+.x-axis-primary {
+  background-color: var(--axis-x-primary);
+}
+
+.x-axis-secondary {
+  background-color: var(--axis-x-secondary);
+}
+
+.y-axis-primary {
+  background-color: var(--axis-y-primary);
+}
+
+.y-axis-secondary {
+  background-color: var(--axis-y-secondary);
+}
+
+.rotation-line {
+  position: fixed;
+  z-index: 6;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.rotation-cursor {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+}

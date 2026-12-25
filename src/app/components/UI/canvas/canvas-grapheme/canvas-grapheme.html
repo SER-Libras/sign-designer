@@ -1,0 +1,69 @@
+@if (headHitboxStyle(); as hitbox) {
+  <div
+  class="head-hitbox uninteractive"
+  appPointerGesture
+  [enablePinchZoom]="true"
+  [stopEventPropagation]="true"
+  [style.top.px]="hitbox.topPx"
+  [style.left.px]="hitbox.leftPx"
+  [style.width.px]="hitbox.widthPx"
+  [style.height.px]="hitbox.heightPx"
+  (gestureDragStart)="onDragStart($event)"
+  (gestureDragMove)="onDragMove($event)"
+  (gestureDragEnd)="onDragEnd()"
+  (gestureTap)="onTap($event, null)"
+  (gestureHold)="onHold()"
+  (gesturePinchMove)="onPinchMove($event)"
+  ></div>
+}
+
+<div
+class="grapheme uninteractive"
+appPointerGesture
+[enablePinchZoom]="true"
+[stopEventPropagation]="true"
+[attr.data-grapheme-id]="grapheme().id"
+[style.top.px]="graphemeStyle().topPx"
+[style.left.px]="graphemeStyle().leftPx"
+[style.transform-origin]="graphemeStyle().transformOrigin"
+[style.transform]="graphemeStyle().transform"
+(gestureDragStart)="onDragStart($event)"
+(gestureDragMove)="onDragMove($event)"
+(gestureDragEnd)="onDragEnd()"
+(gestureTap)="onTap($event, null)"
+(gestureHold)="onHold()"
+(gesturePinchMove)="onPinchMove($event)"
+>
+  <app-inline-svg
+  aria-hidden="true"
+  [src]="svgSrc()"
+  [fit]="false"
+  ></app-inline-svg>
+</div>
+
+@for (attachment of attachments(); track attachment.id) {
+  <div
+  class="grapheme attach uninteractive"
+  appPointerGesture
+  [enablePinchZoom]="true"
+  [stopEventPropagation]="true"
+  [attr.data-grapheme-id]="grapheme().id"
+  [attr.data-attach-id]="attachment.id"
+  [style.top.px]="attachment.topPx"
+  [style.left.px]="attachment.leftPx"
+  [style.transform-origin]="attachment.transformOrigin"
+  [style.transform]="attachment.transform"
+  (gestureDragStart)="onDragStart($event)"
+  (gestureDragMove)="onDragMove($event)"
+  (gestureDragEnd)="onDragEnd()"
+  (gestureTap)="onTap($event, attachment.id)"
+  (gestureHold)="onHold()"
+  (gesturePinchMove)="onPinchMove($event)"
+  >
+    <app-inline-svg
+    aria-hidden="true"
+    [src]="attachment.src"
+    [fit]="false"
+    ></app-inline-svg>
+  </div>
+}
