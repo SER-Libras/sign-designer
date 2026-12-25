@@ -12,12 +12,13 @@ import { PlaneGrapheme } from './services/graphemes/models/plane.model';
 import { CommonModule } from '@angular/common';
 import { AddTypeComponent } from './components/add-type/add-type.component';
 import { AddMenuComponent } from './components/add-menu/add-menu.component';
+import { InlineSvgComponent } from './components/inline-svg/inline-svg.component';
 import { ThemeService } from './services/theme.service';
 import { ShortcutsService } from './services/shortcuts.service';
 
 @Component({
     selector: 'app-root',
-    imports: [RouterOutlet, CommonModule, AddTypeComponent, AddMenuComponent],
+    imports: [RouterOutlet, CommonModule, AddTypeComponent, AddMenuComponent, InlineSvgComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss'
 })
@@ -1485,7 +1486,7 @@ export class AppComponent implements OnInit {
         if (grapheme instanceof HandconfGrapheme) {
           this.graphemesService.addHandconfGrapheme(grapheme.id, grapheme.x + duplicateOffset, grapheme.y + duplicateOffset, grapheme.rotation, grapheme.styleData.flipped);
         } else if (grapheme instanceof MovementGrapheme) {
-          this.graphemesService.addMovementGrapheme(grapheme.id, grapheme.x + duplicateOffset, grapheme.y + duplicateOffset, grapheme.rotation);
+          this.graphemesService.addMovementGrapheme(grapheme.id, grapheme.x + duplicateOffset, grapheme.y + duplicateOffset, grapheme.rotation, grapheme.styleData.flipped);
         } else if (grapheme instanceof LocationGrapheme) {
           this.graphemesService.addLocationGrapheme(grapheme.id, grapheme.x + duplicateOffset, grapheme.y + duplicateOffset);
         } else if (grapheme instanceof PlaneGrapheme) {
@@ -2390,18 +2391,9 @@ export class AppComponent implements OnInit {
   private toggleLocationGraphemeFlip(index: number) {
     const grapheme = this.graphemesService.graphemes[index];
 
-    let flippedGraphemeId = NaN;
-    
     if (grapheme instanceof LocationGrapheme) {
-      if (grapheme.id == 2) {
-        flippedGraphemeId = 3;
-      } else if (grapheme.id == 3) {
-        flippedGraphemeId = 2;
-      } else if (grapheme.id == 4) {
-        flippedGraphemeId = 5
-      } else if (grapheme.id == 5) {
-        flippedGraphemeId = 4
-      } else {
+      const flippedGraphemeId = this.graphemesService.getLocationFlipPartner(grapheme.id);
+      if (flippedGraphemeId === null) {
         throw new Error(`Location grapheme with id ${grapheme.id} cannot be flipped.`);
       }
       
@@ -2729,14 +2721,18 @@ export class AppComponent implements OnInit {
     }
 
     // Toolbar
+    const effectiveFootprint = grapheme instanceof HeadGrapheme
+      ? grapheme.getEffectiveMaxFootprint()
+      : footprint;
+
     if (this.attachSelection === -1) {
       let toolbarItems = grapheme.toolbarItems();
       
       const selectionFootprint = {
-        minX: (flipped ? -footprint.right : footprint.left) * this.scale,
-        minY: footprint.top * this.scale,
-        maxX: (flipped ? -footprint.left : footprint.right) * this.scale,
-        maxY: footprint.bottom * this.scale
+        minX: (flipped ? -effectiveFootprint.right : effectiveFootprint.left) * this.scale,
+        minY: effectiveFootprint.top * this.scale,
+        maxX: (flipped ? -effectiveFootprint.left : effectiveFootprint.right) * this.scale,
+        maxY: effectiveFootprint.bottom * this.scale
       }
 
       const { x: toolbarX, y: toolbarY } = this.calculateToolbarPosition(
@@ -2769,37 +2765,12 @@ export class AppComponent implements OnInit {
       }
     }
 
-    // Selection box
-    let selectionBoxWidth = width;
-    let selectionBoxHeight = height;
-    let selectionBoxFootprint = footprint;
+    // Selection box (automatically accounts for any attachments extending beyond the head)
+    const selectionBoxFootprint = effectiveFootprint;
+    const selectionBoxWidth = selectionBoxFootprint.right - selectionBoxFootprint.left;
+    const selectionBoxHeight = selectionBoxFootprint.bottom - selectionBoxFootprint.top;
 
-    // Change the selection box size for head graphemes to include the attachs.
-    if (grapheme instanceof HeadGrapheme) {
-      const headSpec = this.graphemesService.getHeadSpec();
-      const attachSpec = this.graphemesService.getAttachSpec();
-      
-      this.graphemesService.graphemes[index].attachs.forEach((attach) => {
-        // Right ear
-        if (attach.id === 2) {
-          const xDiff = Math.abs(attachSpec[grapheme.idNumberToKey(2) as keyof typeof attachSpec].max.right - headSpec.max.right);
-          selectionBoxWidth += xDiff;
-        // Left ear
-        } else if (attach.id === 3) {
-          const xDiff = Math.abs(attachSpec[grapheme.idNumberToKey(3) as keyof typeof attachSpec].max.left - headSpec.max.left  );
-          selectionBoxWidth += xDiff;
-          selectionBoxFootprint = { ...selectionBoxFootprint }; // Copy the object to prevent modifying the original object.
-          selectionBoxFootprint.left -= xDiff;
-        // Neck
-        } else if (attach.id === 27) {
-          const yDiff = Math.abs(attachSpec[grapheme.idNumberToKey(27) as keyof typeof attachSpec].max.bottom - headSpec.max.bottom);
-          
-          selectionBoxHeight += yDiff;
-        }
-      });
-    }
-
-    grapheme.selectionBoundingBox.top = `${canvasCoordinates.y - offsetY * this.scale}px`;
+    grapheme.selectionBoundingBox.top = `${canvasCoordinates.y + selectionBoxFootprint.top * this.scale}px`;
     grapheme.selectionBoundingBox.left = `${canvasCoordinates.x - (flipped ? selectionBoxFootprint.right : -selectionBoxFootprint.left) * this.scale}px`;
     grapheme.selectionBoundingBox.width = `${selectionBoxWidth * this.scale}px`;
     grapheme.selectionBoundingBox.height = `${selectionBoxHeight * this.scale}px`;

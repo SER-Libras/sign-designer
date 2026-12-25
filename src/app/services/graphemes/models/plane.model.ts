@@ -1,6 +1,6 @@
 import { Grapheme, SelectionBoundingBox } from "./grapheme.model";
 import { GraphemesService } from "../graphemes.service";
-import type planeSpecType from '../../../../data/paramSpecs/plane.json';
+import type planeSpecType from '../../../../assets/params/plane/spec.json';
 
 export class PlaneGrapheme extends Grapheme {
     private planeSpec: typeof planeSpecType;
@@ -12,7 +12,7 @@ export class PlaneGrapheme extends Grapheme {
             'Plano',
             deleted,
             -1,
-            '/params/plane.svg',
+            'assets/params/plane/plane.svg',
             {'top': '0', 'left': '0'},
             locked,
             round ? Math.round(x) : x,

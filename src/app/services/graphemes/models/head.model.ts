@@ -1,7 +1,7 @@
 import { Grapheme, SelectionBoundingBox, Attach } from './grapheme.model';
 import { GraphemesService } from '../graphemes.service';
-import type headSpecType from '../../../../data/paramSpecs/head.json';
-import type attachSpecType from '../../../../data/paramSpecs/attach.json';
+import type headSpecType from '../../../../assets/params/head/spec.json';
+import type attachSpecType from '../../../../assets/params/attach/spec.json';
 
 export class HeadGrapheme extends Grapheme {    
     private headSpec: typeof headSpecType;
@@ -14,7 +14,7 @@ export class HeadGrapheme extends Grapheme {
             'Cabeça',
             deleted,
             -1,
-            '/params/head.svg',
+            'assets/params/head/head.svg',
             {'top': '0', 'left': '0'},
             locked,
             round ? Math.round(x) : x,
@@ -104,6 +104,27 @@ export class HeadGrapheme extends Grapheme {
         return this.headSpec["min"];
     }
 
+    /**
+     * Automatically computes the AABB union of the head's max footprint and all attached items' max footprints.
+     */
+    public getEffectiveMaxFootprint(): {'left': number, 'right': number, 'top': number, 'bottom': number} {
+        const headMax = this.getMaxFootprint();
+        let left = headMax.left;
+        let right = headMax.right;
+        let top = headMax.top;
+        let bottom = headMax.bottom;
+
+        for (const attach of this.attachs) {
+            const attachMax = this.getAttachMaxFootprint(attach.id);
+            left = Math.min(left, attachMax.left);
+            right = Math.max(right, attachMax.right);
+            top = Math.min(top, attachMax.top);
+            bottom = Math.max(bottom, attachMax.bottom);
+        }
+
+        return { left, right, top, bottom };
+    }
+
     toolbarItems(): number {
         if (this.locked) {
             return 1;
@@ -144,7 +165,7 @@ export class HeadGrapheme extends Grapheme {
 
         return {
             id: id,
-            src: `/params/attach/${key}.svg`,
+            src: `assets/params/attach/${key}.svg`,
             offsetX: offset.x,
             offsetY: offset.y,
             style: {

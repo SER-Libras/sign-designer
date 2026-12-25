@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500" version="1.1">
+  <circle style="fill:none;fill-opacity:1;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:none" cx="250" cy="250" r="187.5"/>
+  <circle style="fill:none;stroke:var(--color-stroke);stroke-width:12.5;stroke-dasharray:none" cx="250" cy="250" r="100"/>
+</svg>

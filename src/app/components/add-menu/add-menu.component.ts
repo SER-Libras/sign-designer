@@ -1,12 +1,12 @@
 import { Component, Input, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GraphemesService } from '../../services/graphemes/graphemes.service';
-import { ThemeService } from '../../services/theme.service';
+import { InlineSvgComponent } from '../inline-svg/inline-svg.component';
 
 @Component({
   selector: 'app-add-menu',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, InlineSvgComponent],
   templateUrl: './add-menu.component.html',
   styleUrl: './add-menu.component.scss',
 })
@@ -17,7 +17,7 @@ export class AddMenuComponent {
   @Input({required: true}) onAdd!: (id: number, type: 'handconf' | 'faceexp' | 'location' | 'movement' | 'attach' | 'plane') => void;
   @ViewChild('addMenu') addMenu!: ElementRef;
 
-  constructor(private graphemesService: GraphemesService, protected themeService: ThemeService) { }
+  constructor(private graphemesService: GraphemesService) { }
 
   protected graphemes: { id: number, src: string }[] = [];
   protected menuStyle: { 'width': string, 'height': string } = { 'width': 'auto', 'height': 'auto' };
@@ -26,8 +26,8 @@ export class AddMenuComponent {
     if (this.type === 'handconf') {
       this.graphemes = this.graphemesService.getHandconfGraphemes();
     } else if (this.type === 'faceexp') {
-      GraphemesService.faceexpAddList.forEach((location, index) => {
-        this.graphemes.push({ id: index, src: location.icon });
+      GraphemesService.faceexpAddList.forEach((faceexp, index) => {
+        this.graphemes.push({ id: index, src: faceexp.icon });
       });
     } else if (this.type === 'location') {
       GraphemesService.locationAddList.forEach((location, index) => {
@@ -44,6 +44,6 @@ export class AddMenuComponent {
     this.menuStyle = {
       'width': `${this.width}`,
       'height': `calc(${this.height} - 1rem)` // Subtract 1rem to account for the menu padding
-    }
+    };
   }
 }

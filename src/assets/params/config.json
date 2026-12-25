@@ -1,0 +1,86 @@
+{
+  "precomposed": {
+    "headCircle": {
+      "r": 487.5,
+      "strokeWidth": 25,
+      "dashed": {
+        "strokeDasharray": "2, 1",
+        "pathLength": 102
+      }
+    },
+    "movement": {
+      "01": {
+        "renderedFootprint": {
+          "left": -135,
+          "right": 135,
+          "top": -60,
+          "bottom": 60
+        }
+      },
+      "02": {
+        "renderedFootprint": {
+          "left": -135,
+          "right": 135,
+          "top": -60,
+          "bottom": 60
+        }
+      }
+    },
+    "locationAddList": [
+      { "type": "location", "id": 1, "attachs": [] },
+      { "type": "head", "id": -1, "attachs": [] },
+      { "type": "head", "id": -1, "attachs": [1], "precomposedId": "01" },
+      { "type": "head", "id": -1, "attachs": [2, 3], "precomposedId": "02" },
+      { "type": "head", "id": -1, "attachs": [2], "precomposedId": "03" },
+      { "type": "head", "id": -1, "attachs": [3], "precomposedId": "04" },
+      { "type": "head", "id": -1, "attachs": [4], "precomposedId": "05" },
+      { "type": "head", "id": -1, "attachs": [16], "precomposedId": "06" },
+      { "type": "head", "id": -1, "attachs": [18], "precomposedId": "07" },
+      { "type": "head", "id": -1, "attachs": [19], "precomposedId": "08" },
+      { "type": "head", "id": -1, "attachs": [24], "precomposedId": "09" },
+      { "type": "location", "id": 2, "attachs": [] },
+      { "type": "location", "id": 3, "attachs": [] },
+      { "type": "location", "id": 4, "attachs": [] },
+      { "type": "location", "id": 5, "attachs": [] },
+      { "type": "head", "id": -1, "attachs": [27], "precomposedId": "10" }
+    ],
+    "faceexpAddList": [
+      { "precomposedId": "01", "attachs": [19] },
+      { "precomposedId": "02", "attachs": [4] },
+      { "precomposedId": "03", "attachs": [5] },
+      { "precomposedId": "04", "attachs": [6] },
+      { "precomposedId": "05", "attachs": [7] },
+      { "precomposedId": "06", "attachs": [8] },
+      { "precomposedId": "07", "attachs": [9] },
+      { "precomposedId": "08", "attachs": [10] },
+      { "precomposedId": "09", "attachs": [11] },
+      { "precomposedId": "10", "attachs": [12] },
+      { "precomposedId": "11", "attachs": [13, 14] },
+      { "precomposedId": "12", "attachs": [13, 14, 25] },
+      { "precomposedId": "13", "attachs": [13] },
+      { "precomposedId": "14", "attachs": [14] },
+      { "precomposedId": "15", "attachs": [15] },
+      { "precomposedId": "16", "attachs": [17] },
+      { "precomposedId": "17", "attachs": [20] },
+      { "precomposedId": "18", "attachs": [21] },
+      { "precomposedId": "19", "attachs": [15, 21] },
+      { "precomposedId": "20", "attachs": [22] },
+      { "precomposedId": "21", "attachs": [23] },
+      { "precomposedId": "22", "attachs": [24] },
+      { "precomposedId": "23", "attachs": [25] },
+      { "precomposedId": "24", "attachs": [26] }
+    ]
+  },
+  "graphemeRules": {
+    "movement": {
+      "nonRotatable": [1, 2, 3, 4],
+      "nonFlippable": [1, 2, 3, 4, 5]
+    },
+    "location": {
+      "flipPairs": [
+        [2, 3],
+        [4, 5]
+      ]
+    }
+  }
+}

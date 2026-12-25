@@ -3,7 +3,7 @@
     @for (grapheme of graphemes; track grapheme) {
       <div class="add-menu-item" role="menuitem">
         <button (click)="this.onAdd(grapheme.id, type)" tabindex="0">
-          <img inert class="add-menu-item-icon uninteractive" [src]="'../assets/' + this.themeService.theme + grapheme.src">
+          <app-inline-svg inert class="add-menu-item-icon uninteractive" [src]="grapheme.src"></app-inline-svg>
         </button>
       </div>
     }

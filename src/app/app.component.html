@@ -2,11 +2,11 @@
   <div class="panel-content-container">
     <div #panelTopButtonsContainer class="panel-top-buttons-container" id="panel-top-buttons-container">
       <button #addGraphemeButton (click)="this.addGraphemeButtonHandler()" class="panel-add-button panel-content" id="panel-add-button">
-        <img class="add-icon" [src]="'assets/' + this.themeService.theme + '/plus.svg'">
+        <app-inline-svg class="add-icon" [src]="'assets/icons/plus.svg'"></app-inline-svg>
         <div class="add-text">Adicionar</div>
       </button>
       <button class="export-button panel-content" (click)="this.exportButtonHandler()">
-        <img class="export-icon" [src]="'assets/' + this.themeService.theme + '/export.svg'">
+        <app-inline-svg class="export-icon" [src]="'assets/icons/export.svg'"></app-inline-svg>
       </button>
     </div>
     <div class="panel-layers-container" [ngStyle]="this.panelLayersStyle">
@@ -14,13 +14,7 @@
         @if (!grapheme.deleted) {
           <div class="panel-layer panel-content" [attr.index]="i" [ngClass]="{'panel-layer-main-selection': this.mainSelection == i, 'panel-layer-secondary-selection': this.mainSelection != i && selectedGraphemes.includes(i)}">
             <div class="panel-layer-icon-container">
-              @if (grapheme.type === 'movement' && grapheme.id === 1) {
-                <img inert class="panel-layer-icon uninteractive" [src]="'assets/' + this.themeService.theme + '/params/precomposed/movement/01.svg'">
-              } @else if (grapheme.type === 'movement' && grapheme.id === 2) {
-                <img inert class="panel-layer-icon uninteractive" [src]="'assets/' + this.themeService.theme + '/params/precomposed/movement/02.svg'">
-              } @else {
-                <img inert class="panel-layer-icon uninteractive" [src]="'assets/' + this.themeService.theme + grapheme.src">
-              }
+              <app-inline-svg inert class="panel-layer-icon uninteractive" [src]="this.graphemesService.getGraphemeIconSrc(grapheme)"></app-inline-svg>
             </div>
             <div class="panel-layer-content">
               <div class="panel-layer-text-container">
@@ -48,40 +42,40 @@
                   @if (grapheme.flippable && grapheme.type !== 'location') {
                     <button class="panel-layer-button" (click)="this.panelFlipButtonHandler(i)">
                       @if (!grapheme.styleData.flipped) {
-                        <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/flip_large_unflipped.svg'">
+                        <app-inline-svg inert class="icon" [src]="'assets/icons/flip_large_unflipped.svg'"></app-inline-svg>
                       } @else {
-                        <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/flip_large_flipped.svg'">
+                        <app-inline-svg inert class="icon" [src]="'assets/icons/flip_large_flipped.svg'"></app-inline-svg>
                       }
                     </button>
                   } @else {
                     @if (grapheme.flippable && grapheme.type === 'location') {
                       <button class="panel-layer-button" (click)="this.panelLocationFlipButtonHandler(i)">
-                        @if (grapheme.id == 2 || grapheme.id === 4) {
-                          <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/flip_large_unflipped.svg'">
+                        @if (this.graphemesService.isLocationPrimaryOrientation(grapheme.id)) {
+                          <app-inline-svg inert class="icon" [src]="'assets/icons/flip_large_unflipped.svg'"></app-inline-svg>
                         } @else {
-                          <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/flip_large_flipped.svg'">
+                          <app-inline-svg inert class="icon" [src]="'assets/icons/flip_large_flipped.svg'"></app-inline-svg>
                         }
                       </button>
                     } @else {
                       @if (grapheme.type === 'head') {
                         <button #panelLayerAddAttachButton (click)="this.onPanelLayerAddAttach(i)" class="panel-layer-button" [attr.index]="i">
-                          <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/add_large.svg'">
+                          <app-inline-svg inert class="icon" [src]="'assets/icons/add_large.svg'"></app-inline-svg>
                         </button>
                       }
                     }
                   }
                   <button class="panel-layer-button" (click)="this.panelLockButtonHandler(i)">
-                    <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/unlocked_large.svg'">
+                    <app-inline-svg inert class="icon" [src]="'assets/icons/unlocked_large.svg'"></app-inline-svg>
                   </button>
                   <button class="panel-layer-button" (click)="this.panelDuplicateButtonHandler(i)">
-                    <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/duplicate_large.svg'">
+                    <app-inline-svg inert class="icon" [src]="'assets/icons/duplicate_large.svg'"></app-inline-svg>
                   </button>
                   <button class="panel-layer-button" (click)="this.panelDeleteButtonHandler(i)">
-                    <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/delete_large.svg'">
+                    <app-inline-svg inert class="icon" [src]="'assets/icons/delete_large.svg'"></app-inline-svg>
                   </button>
                 } @else {
                   <button class="panel-layer-button" (click)="this.panelLockButtonHandler(i)">
-                    <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/locked_large.svg'">
+                    <app-inline-svg inert class="icon" [src]="'assets/icons/locked_large.svg'"></app-inline-svg>
                   </button>
                 }
               </div>
@@ -97,7 +91,7 @@
   }
 
   <div role="button" (click)="this.togglePanelHidden()" [ngStyle]="this.panelShowButtonStyle" class="show-panel-button uninteractive" id="show-panel-button">
-    <img inert [ngStyle]="this.panelShowButtonIconStyle" class="panel-show-button-icon uninteractive" [src]="'assets/' + this.themeService.theme + '/forward.svg'">
+    <app-inline-svg inert [ngStyle]="this.panelShowButtonIconStyle" class="panel-show-button-icon uninteractive" [src]="'assets/icons/forward.svg'"></app-inline-svg>
   </div>
 </div>
 
@@ -106,8 +100,8 @@
 @if (this.rotating) {
   <svg id="rotation-line" class="rotation-line" [style]="this.rotationLineStyle" width="4" [attr.height]="this.rotationLineHeight">
     <defs>
-      <pattern id="outlined-line-pattern" patternUnits="userSpaceOnUse" width="4" height="9" [style]="{'fill': this.themeService.theme === 'dark' ? this.DARK_THEME_FILL_COLOR : this.LIGHT_THEME_FILL_COLOR}">
-        <rect [style]="{'stroke': this.themeService.theme === 'dark' ? this.DARK_THEME_OUTLINE_COLOR : this.LIGHT_THEME_OUTLINE_COLOR, 'stroke-width':'1'}" width="3" height="7" x="0.5" y="0.5" />
+      <pattern id="outlined-line-pattern" patternUnits="userSpaceOnUse" width="4" height="9" style="fill: var(--color-fg)">
+        <rect style="stroke: var(--color-bg); stroke-width: 1" width="3" height="7" x="0.5" y="0.5" />
       </pattern>
     </defs>
     <rect style="fill:url(#outlined-line-pattern);" width="4" [attr.height]="this.rotationLineHeight" />
@@ -115,14 +109,14 @@
 
   @if (this.showRotationCursor) {
     <svg id="rotation-cursor" class="rotation-cursor" [style]="this.rotationCursorStyle" width="49" height="49">
-      <path style="stroke-width:4;stroke-linecap:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_OUTLINE_COLOR : this.LIGHT_THEME_OUTLINE_COLOR" d="M 17,24.5 H 2" />
-      <path style="fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_OUTLINE_COLOR : this.LIGHT_THEME_OUTLINE_COLOR" d="m 7,19.5 -5,5 5,5" />
-      <path style="stroke-width:2;stroke-linecap:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_FILL_COLOR : this.LIGHT_THEME_FILL_COLOR" d="M 17,24.5 H 2" />
-      <path style="fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_FILL_COLOR : this.LIGHT_THEME_FILL_COLOR" d="m 7,19.5 -5,5 5,5" />
-      <path style="fill:none;stroke-width:4;stroke-linecap:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_OUTLINE_COLOR : this.LIGHT_THEME_OUTLINE_COLOR" d="M 32,24.5 H 47" />
-      <path style="fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_OUTLINE_COLOR : this.LIGHT_THEME_OUTLINE_COLOR" d="m 42,29.5 5,-5 -5,-5" />
-      <path style="stroke-width:2;stroke-linecap:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_FILL_COLOR : this.LIGHT_THEME_FILL_COLOR" d="M 32,24.5 H 47" />
-      <path style="fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" [style.stroke]="this.themeService.theme === 'dark' ? this.DARK_THEME_FILL_COLOR : this.LIGHT_THEME_FILL_COLOR" d="m 42,29.5 5,-5 -5,-5" />
+      <path style="stroke-width:4;stroke-linecap:round;stroke:var(--color-bg)" d="M 17,24.5 H 2" />
+      <path style="fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke:var(--color-bg)" d="m 7,19.5 -5,5 5,5" />
+      <path style="stroke-width:2;stroke-linecap:round;stroke:var(--color-fg)" d="M 17,24.5 H 2" />
+      <path style="fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke:var(--color-fg)" d="m 7,19.5 -5,5 5,5" />
+      <path style="fill:none;stroke-width:4;stroke-linecap:round;stroke:var(--color-bg)" d="M 32,24.5 H 47" />
+      <path style="fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke:var(--color-bg)" d="m 42,29.5 5,-5 -5,-5" />
+      <path style="stroke-width:2;stroke-linecap:round;stroke:var(--color-fg)" d="M 32,24.5 H 47" />
+      <path style="fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke:var(--color-fg)" d="m 42,29.5 5,-5 -5,-5" />
     </svg>
   }
 }
@@ -132,13 +126,13 @@
     <ng-container #graphemes>
       @if (!grapheme.deleted) {
         <div class="grapheme draggable uninteractive" [ngStyle]="grapheme.style" [attr.index]="graphemeIndex">
-          <img [src]="'assets/' + this.themeService.theme + grapheme.src" [attr.index]="graphemeIndex" inert>
+          <app-inline-svg [src]="grapheme.src" [fit]="false" [attr.index]="graphemeIndex" inert></app-inline-svg>
         </div>
       }
       @if (!grapheme.deleted && grapheme.type === 'head') {
         @for (attach of grapheme.attachs; track attach) {
           <div class="grapheme attach draggable uninteractive" [ngStyle]="attach.style" [attr.index]="graphemeIndex" [attr.attachId]="attach.id">
-            <img [src]="'assets/' + this.themeService.theme + attach.src" [attr.index]="graphemeIndex" inert>
+            <app-inline-svg [src]="attach.src" [fit]="false" [attr.index]="graphemeIndex" inert></app-inline-svg>
           </div>
         }
       }
@@ -173,59 +167,59 @@
             @if (this.attachSelection === -1) {
               @if (grapheme.type === 'head') {
                 <div role="button" #addAttachToolbarButton class="toolbar-item add-attach-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/add.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/add.svg'"></app-inline-svg>
                 </div>
                 <div role="button" class="toolbar-item lock-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/unlocked.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/unlocked.svg'"></app-inline-svg>
                 </div>
                 <div role="button" class="toolbar-item duplicate-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/duplicate.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/duplicate.svg'"></app-inline-svg>
                 </div>
                 <div role="button" class="toolbar-item delete-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/delete.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/delete.svg'"></app-inline-svg>
                 </div>
               } @else {
                 @if (grapheme.rotatable) {
                   <div role="button" class="toolbar-item rotation-handle uninteractive" [attr.index]="i">
-                    <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/rotate.svg'">
+                    <app-inline-svg inert class="icon" [src]="'assets/icons/rotate.svg'"></app-inline-svg>
                   </div>
                 }
                 @if (grapheme.flippable) {
                   @if (!grapheme.styleData.flipped) {
                     <div role="button" class="toolbar-item flip-button uninteractive" [attr.index]="i">
-                      <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/flip_unflipped.svg'">
+                      <app-inline-svg inert class="icon" [src]="'assets/icons/flip_unflipped.svg'"></app-inline-svg>
                     </div>
                   } @else {
                     <div role="button" class="toolbar-item flip-button uninteractive" [attr.index]="i">
-                      <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/flip_flipped.svg'">
+                      <app-inline-svg inert class="icon" [src]="'assets/icons/flip_flipped.svg'"></app-inline-svg>
                     </div>
                   }
                 }
                 <div role="button" class="toolbar-item lock-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/unlocked.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/unlocked.svg'"></app-inline-svg>
                 </div>
                 <div role="button" class="toolbar-item duplicate-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/duplicate.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/duplicate.svg'"></app-inline-svg>
                 </div>
                 <div role="button" class="toolbar-item delete-button uninteractive" [attr.index]="i">
-                  <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/delete.svg'">
+                  <app-inline-svg inert class="icon" [src]="'assets/icons/delete.svg'"></app-inline-svg>
                 </div>
               }
             } @else {
               <div role="button" class="toolbar-item delete-attach-button uninteractive" [attr.index]="i">
-                <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/delete.svg'">
+                <app-inline-svg inert class="icon" [src]="'assets/icons/delete.svg'"></app-inline-svg>
               </div>
             }
           } @else {
             <div role="button" class="toolbar-item lock-button uninteractive" [attr.index]="i">
-              <img inert class="icon" [src]="'assets/' + this.themeService.theme + '/locked.svg'">
+              <app-inline-svg inert class="icon" [src]="'assets/icons/locked.svg'"></app-inline-svg>
             </div>
           }
         </div>
       }
       @if (this.mainSelection == i && (grapheme.rotatable)) {
         <div class="grapheme-center draggable uninteractive" [ngStyle]="grapheme.center" [attr.index]="i">
-          <img inert [src]="'assets/' + this.themeService.theme + '/center.svg'" [attr.index]="i">
+          <app-inline-svg inert class="icon" [src]="'assets/icons/center.svg'" [attr.index]="i"></app-inline-svg>
         </div>
       }
     </div>

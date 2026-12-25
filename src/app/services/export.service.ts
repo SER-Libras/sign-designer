@@ -1,11 +1,11 @@
 import { Injectable } from '@angular/core';
 import { GraphemesService } from './graphemes/graphemes.service';
+import { SvgAssetService } from './svg-asset.service';
 import { SVG, Svg } from '@svgdotjs/svg.js';
 import { Grapheme } from './graphemes/models/grapheme.model';
 import { HandconfGrapheme } from './graphemes/models/handconf.model';
 import { MovementGrapheme } from './graphemes/models/movement.model';
 import { HeadGrapheme } from './graphemes/models/head.model';
-import { LocationGrapheme } from './graphemes/models/location.model';
 import { PlaneGrapheme } from './graphemes/models/plane.model';
 
 // Define a type alias for a 2D affine transform matrix in SVG format:
@@ -19,15 +19,26 @@ type Matrix = [number, number, number, number, number, number];
   providedIn: 'root'
 })
 export class ExportService {
+  private static readonly EXPORT_COLOR_STROKE = '#000000';
+  private static readonly EXPORT_COLOR_MOVEMENT = '#ff0000';
 
-  constructor(private graphemesService: GraphemesService) { }
+  constructor(
+    private graphemesService: GraphemesService,
+    private svgAssetService: SvgAssetService
+  ) { }
+
+  public resolveExportColors(svgMarkup: string): string {
+    return svgMarkup
+      .replace(/var\(--color-stroke\)/g, ExportService.EXPORT_COLOR_STROKE)
+      .replace(/var\(--color-movement\)/g, ExportService.EXPORT_COLOR_MOVEMENT);
+  }
 
   public export(graphemes: Grapheme[] = []) {
     if (graphemes.length === 0) {
       graphemes = this.graphemesService.graphemes;
     }
 
-    graphemes = graphemes.filter(grapheme => !grapheme.deleted)
+    graphemes = graphemes.filter(grapheme => !grapheme.deleted);
 
     const margin = 50;
 
@@ -75,6 +86,7 @@ export class ExportService {
     height = Math.ceil(height);
     width = Math.ceil(width);
     offsetX = Math.floor(offsetX);
+    offsetY = Math.floor(offsetY);
     
     if (width === 0 || height === 0) {
       const svg = SVG().size(0, 0);
@@ -83,112 +95,92 @@ export class ExportService {
     }
 
     const svg = SVG().size(width, height);
-    const graphemeRequest: {type: 'handconf' | 'location' | 'movement' | 'plane' | 'attach' | 'head', id: number}[] = [];
+    const srcsToFetch: string[] = [];
     
     graphemes.forEach(grapheme => {
-      if (grapheme instanceof HandconfGrapheme) {
-        graphemeRequest.push({type: 'handconf', id: grapheme.id});
-      } else if (grapheme instanceof MovementGrapheme) {
-        graphemeRequest.push({type: 'movement', id: grapheme.id});
-      } else if (grapheme instanceof LocationGrapheme) {
-        graphemeRequest.push({type: 'location', id: grapheme.id});
-      } else if (grapheme instanceof PlaneGrapheme) {
-        graphemeRequest.push({type: 'plane', id: -1});
-      } else if (grapheme instanceof HeadGrapheme) {
-        graphemeRequest.push({type: 'head', id: -1});
-
+      srcsToFetch.push(grapheme.src);
+      if (grapheme instanceof HeadGrapheme) {
         grapheme.attachs.forEach(attach => {
-          graphemeRequest.push({type: 'attach', id: attach.id});
+          srcsToFetch.push(attach.src);
         });
       }
     });
 
-    this.graphemesService.requestStreams(graphemeRequest).then(() => {
-      graphemes.forEach((grapheme, index) => {
-        let stream: string | undefined;
-  
-        if (grapheme instanceof HandconfGrapheme) {
-          stream = this.graphemesService.handconfStreams[grapheme.id];
-        } else if (grapheme instanceof MovementGrapheme) {
-          stream = this.graphemesService.movementStreams[grapheme.id];
-        } else if (grapheme instanceof LocationGrapheme) {
-          stream = this.graphemesService.locationStreams[grapheme.id];
-        } else if (grapheme instanceof PlaneGrapheme) {
-          stream = this.graphemesService.planeStreams[0];
-        } else if (grapheme instanceof HeadGrapheme) {
-          stream = this.graphemesService.headStreams[0];
+    this.svgAssetService.preload(srcsToFetch).then(() => {
+      graphemes.forEach((grapheme) => {
+        const rawStream = this.svgAssetService.getCached(grapheme.src);
+        if (!rawStream) {
+          throw new Error(`No stream found for ${grapheme.type} with src ${grapheme.src}`);
         }
   
-        if (!stream) {
-          throw new Error(`No stream found for ${grapheme.type} with id ${grapheme.id}`);
-        };
-  
         const group = svg.group();
-        group.svg(stream);
+        group.svg(this.resolveExportColors(rawStream));
   
-        const flipped = grapheme instanceof HandconfGrapheme ? ((grapheme as HandconfGrapheme).styleData.flipped || false) : false;
+        const flipped = (grapheme instanceof HandconfGrapheme || grapheme instanceof MovementGrapheme)
+          ? (grapheme.styleData.flipped || false)
+          : false;
         let rotation = 0;
 
         if (grapheme.rotatable) {
           if (grapheme instanceof HandconfGrapheme) {
-            rotation = (grapheme as HandconfGrapheme).rotation;
+            rotation = grapheme.rotation;
           } else if (grapheme instanceof MovementGrapheme) {
-            rotation = (grapheme as MovementGrapheme).rotation;
+            rotation = grapheme.rotation;
           } else if (grapheme instanceof PlaneGrapheme) {
-            rotation = (grapheme as PlaneGrapheme).rotation;
+            rotation = grapheme.rotation;
           } else {
             throw new Error('Unhandled rotatable grapheme.');
           }
         }
   
         const matrix = this.generateTransformMatrix(
-        grapheme.x - offsetX,
-        grapheme.y - offsetY,
-        grapheme.offsetX,
-        grapheme.offsetY,
-        rotation * (Math.PI / 180), // Convert to radians
-        flipped
+          grapheme.x - offsetX,
+          grapheme.y - offsetY,
+          grapheme.offsetX,
+          grapheme.offsetY,
+          rotation * (Math.PI / 180),
+          flipped
         );
   
         group.transform({
-        a: matrix[0],
-        b: matrix[1],
-        c: matrix[2],
-        d: matrix[3],
-        e: matrix[4],
-        f: matrix[5]
+          a: matrix[0],
+          b: matrix[1],
+          c: matrix[2],
+          d: matrix[3],
+          e: matrix[4],
+          f: matrix[5]
         });
   
         // Handle attaches for HeadGrapheme
         if (grapheme instanceof HeadGrapheme) {
           grapheme.attachs.forEach(attach => {
-          const attachStream = this.graphemesService.attachStreams[attach.id];
-          
-          if (!attachStream) {
-            throw new Error(`No stream found for attach ${attach.id}`);
-          };
-  
-          const attachGroup = svg.group();
-          attachGroup.svg(attachStream);
-  
-          const attachMatrix = this.generateTransformMatrix(
-          grapheme.x - offsetX,
-          grapheme.y - offsetY,
-          attach.offsetX,
-          attach.offsetY,
-          0,
-          false
-          );
-  
-          attachGroup.transform({
-          a: attachMatrix[0],
-          b: attachMatrix[1],
-          c: attachMatrix[2],
-          d: attachMatrix[3],
-          e: attachMatrix[4],
-          f: attachMatrix[5]
+            const rawAttachStream = this.svgAssetService.getCached(attach.src);
+            
+            if (!rawAttachStream) {
+              throw new Error(`No stream found for attach ${attach.id}`);
+            }
+    
+            const attachGroup = svg.group();
+            attachGroup.svg(this.resolveExportColors(rawAttachStream));
+    
+            const attachMatrix = this.generateTransformMatrix(
+              grapheme.x - offsetX,
+              grapheme.y - offsetY,
+              attach.offsetX,
+              attach.offsetY,
+              0,
+              false
+            );
+    
+            attachGroup.transform({
+              a: attachMatrix[0],
+              b: attachMatrix[1],
+              c: attachMatrix[2],
+              d: attachMatrix[3],
+              e: attachMatrix[4],
+              f: attachMatrix[5]
+            });
           });
-        });
         }
       });
   
@@ -233,12 +225,6 @@ export class ExportService {
     ];
   }
 
-  // Given the parameters:
-  //   centerX, centerY: the position in the destination SVG where the center should be placed;
-  //   offsetX, offsetY: the distance from the top-left of the source SVG to its center;
-  //   rotation: the rotation angle (in radians);
-  //   flipped: a boolean indicating whether to perform a horizontal flip relative to the original (unrotated) orientation,
-  // this function generates the transform matrix.
   private generateTransformMatrix(
     centerX: number,
     centerY: number,
@@ -247,32 +233,18 @@ export class ExportService {
     rotation: number,
     flipped: boolean
   ): Matrix {
-    // Step 1: Translate the element so that its center (offsetX, offsetY) moves to the origin.
     const translateToOrigin = this.translateMatrix(-offsetX, -offsetY);
-
-    // Step 2: If the element is to be flipped, perform a horizontal flip.
-    // Note: The flip is applied in the element’s original coordinate system.
     const flipMatrix = flipped ? this.scaleMatrix(-1, 1) : this.createIdentity();
-
-    // Step 3: Apply the rotation.
     const rotationMatrix = this.rotateMatrix(rotation);
-
-    // Step 4: Translate so that the center moves to (centerX, centerY).
     const translateToCenter = this.translateMatrix(centerX, centerY);
 
-    // Compose the transformations. Because matrix multiplication is not commutative,
-    // the order of operations is important.
-    // The overall transformation is:
-    //   T(center) * R(rotation) * (flip ? S(-1,1) : I) * T(-offset)
-    const combinedMatrix = this.multiplyMatrices(
+    return this.multiplyMatrices(
       translateToCenter,
       this.multiplyMatrices(
         rotationMatrix,
         this.multiplyMatrices(flipMatrix, translateToOrigin)
       )
     );
-
-    return combinedMatrix;
   }
 
   private saveFile(svg: Svg, filename: string = 'export.svg') {

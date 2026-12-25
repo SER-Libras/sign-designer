@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1100" viewBox="0 0 1100 1100" version="1.1">
+  <circle style="fill:none;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:2, 1" pathLength="102" cx="550" cy="550" r="487.5"/>
+  <circle style="opacity:1;fill:var(--color-stroke);fill-opacity:1;stroke:none;stroke-width:12.5" cx="630" cy="337.5" r="25"/>
+  <circle style="opacity:1;fill:var(--color-stroke);fill-opacity:1;stroke:none;stroke-width:12.5" cx="275" cy="337.5" r="25"/>
+  <path style="opacity:1;fill:none;fill-opacity:1;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:none;stroke-opacity:1" d="M 250,387.5 H 495"/>
+  <path style="opacity:1;fill:none;fill-opacity:1;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:none;stroke-opacity:1" d="M 495,287.5 H 250"/>
+  <path style="opacity:1;fill:none;fill-opacity:1;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:none;stroke-opacity:1" d="M 605,287.5 H 850"/>
+  <path style="opacity:1;fill:none;fill-opacity:1;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:none;stroke-opacity:1" d="M 850,387.5 H 605"/>
+</svg>

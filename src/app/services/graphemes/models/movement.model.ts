@@ -1,6 +1,6 @@
 import { Grapheme, SelectionBoundingBox } from './grapheme.model';
 import { GraphemesService } from '../graphemes.service';
-import type movementSpecType from '../../../../data/paramSpecs/movement.json';
+import type movementSpecType from '../../../../assets/params/movement/spec.json';
 
 export class MovementGrapheme extends Grapheme {
     private movementSpec: typeof movementSpecType;
@@ -24,27 +24,10 @@ export class MovementGrapheme extends Grapheme {
         )
 
         this.movementSpec = graphemesService.getMovementSpec();
+        const movementRules = graphemesService.getConfig().graphemeRules.movement;
 
-        if (this.id == 1 ||
-            this.id == 2 ||
-            this.id == 3 ||
-            this.id == 4
-        ) {
-            this.rotatable = false;
-        } else {
-            this.rotatable = true;
-        }
-
-        if (this.id == 1 ||
-            this.id == 2 ||
-            this.id == 3 ||
-            this.id == 4 ||
-            this.id == 5
-        ) {
-            this.flippable = false;
-        } else {
-            this.flippable = true;
-        }
+        this.rotatable = !movementRules.nonRotatable.includes(this.id);
+        this.flippable = !movementRules.nonFlippable.includes(this.id);
 
         const offset = this.getCenterOffset();
 
@@ -63,7 +46,7 @@ export class MovementGrapheme extends Grapheme {
             'transform-origin': `${offset.x}px ${offset.y}px`,
         }
 
-        this.src = `/params/movement/${this.idNumberToKey(id)}.svg`;
+        this.src = `assets/params/movement/${this.idNumberToKey(id)}.svg`;
 
         this.offsetX = offset.x;
         this.offsetY = offset.y;

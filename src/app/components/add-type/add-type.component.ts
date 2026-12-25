@@ -1,11 +1,11 @@
-import { ChangeDetectorRef, Component, ElementRef, Input, Renderer2, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AddMenuComponent } from "../add-menu/add-menu.component";
-import { ThemeService } from '../../services/theme.service';
+import { InlineSvgComponent } from "../inline-svg/inline-svg.component";
 
 @Component({
     selector: 'app-add-type',
-    imports: [CommonModule, AddMenuComponent],
+    imports: [CommonModule, AddMenuComponent, InlineSvgComponent],
     templateUrl: './add-type.component.html',
     styleUrl: './add-type.component.scss'
 })
@@ -16,7 +16,7 @@ export class AddTypeComponent {
   @ViewChild('addTypeMenu') addTypeMenu!: ElementRef;
 
 
-  constructor(protected themeService: ThemeService, private cdr: ChangeDetectorRef) { }
+  constructor(private cdr: ChangeDetectorRef) { }
 
   ngOnInit() {
     this.addTypeMenuStyle.width = this.width;
@@ -32,31 +32,31 @@ export class AddTypeComponent {
     {
       name: 'Locação',
       addType: 'location',
-      iconSrc: '/params/location/02.svg',
+      iconSrc: 'assets/params/location/02.svg',
       hasSubMenu: true
     },
     {
       name: 'Configuração de Mão',
       addType: 'handconf',
-      iconSrc: '/params/handconf/14.svg',
+      iconSrc: 'assets/params/handconf/14.svg',
       hasSubMenu: true
     },
     {
       name: 'Movimento',
       addType: 'movement',
-      iconSrc: '/params/movement/07.svg',
+      iconSrc: 'assets/params/movement/07.svg',
       hasSubMenu: true
     },
     {
       name: 'Plano',
       addType: 'plane',
-      iconSrc: '/params/plane.svg',
+      iconSrc: 'assets/params/plane/plane.svg',
       hasSubMenu: false
     },
     {
       name: 'Expressão Facial',
       addType: 'faceexp',
-      iconSrc: '/params/precomposed/faceexp/02.svg',
+      iconSrc: 'assets/params/precomposed/faceexp/02.svg',
       hasSubMenu: true
     }
   ];
@@ -73,7 +73,7 @@ export class AddTypeComponent {
     if (menuItemIndex === 0) {
       this.addMenuStyle['top'] = '-1rem';
     } else {
-      this.addMenuStyle['top'] =  '-1.25rem';
+      this.addMenuStyle['top'] = '-1.25rem';
     }
     
     const addTypeMenuRect = this.addTypeMenu.nativeElement.getBoundingClientRect();
@@ -87,7 +87,7 @@ export class AddTypeComponent {
       this.addMenuStyle['right'] = '0';
       this.addMenuStyle['left'] = 'auto';
     // Set the submenu to the end of the screen if there is not enough space on the right or left.
-    }  else {
+    } else {
       this.addMenuStyle['right'] = `${addTypeMenuRect.left - window.innerWidth}px`;
       this.addMenuStyle['left'] = 'auto';
     }

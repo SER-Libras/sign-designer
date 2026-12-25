@@ -1,15 +1,25 @@
 /* You can add global styles to this file, and also import other style files */
+:root {
+  --color-stroke: #000000;
+  --color-movement: #ff0000;
+  --color-fg: #000000;
+  --color-bg: #ffffff;
+
+  @media (prefers-color-scheme: dark) {
+    --color-stroke: #e5e5e5;
+    --color-movement: #ff0000;
+    --color-fg: #e5e5e5;
+    --color-bg: #121212;
+  }
+}
+
 body {
   overflow: hidden;
   height: 100%;
   margin: 0;
   padding: 0;
 
-  background-color: white;
-
-  @media (prefers-color-scheme: dark) {
-      background-color: #121212;
-  }
+  background-color: var(--color-bg);
 }
 
 html {

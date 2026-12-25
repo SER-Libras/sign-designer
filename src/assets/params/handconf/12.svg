@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="500" viewBox="0 0 300 500" version="1.1">
+  <path style="fill:none;fill-opacity:1;stroke:var(--color-stroke);stroke-width:25;stroke-dasharray:none" d="M 50,62.5 A 187.5,187.5 0 0 1 212.386062,156.25 A 187.5,187.5 0 0 1 212.386062,343.75 A 187.5,187.5 0 0 1 50,437.5"/>
+</svg>

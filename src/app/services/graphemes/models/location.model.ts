@@ -1,6 +1,6 @@
 import { Grapheme, SelectionBoundingBox } from './grapheme.model';
 import { GraphemesService } from '../graphemes.service';
-import type locationSpecType from '../../../../data/paramSpecs/location.json';
+import type locationSpecType from '../../../../assets/params/location/spec.json';
 
 export class LocationGrapheme extends Grapheme {
     private locationSpec: typeof locationSpecType;
@@ -26,12 +26,7 @@ export class LocationGrapheme extends Grapheme {
         this.locationSpec = graphemesService.getLocationSpec();
 
         this.rotatable = false;
-        
-        if (this.id >= 2 && this.id <= 5) {
-            this.flippable = true;
-        } else {
-            this.flippable = false;
-        }
+        this.flippable = graphemesService.getLocationFlipPartner(this.id) !== null;
 
         const offset = this.getCenterOffset();
         
@@ -49,7 +44,7 @@ export class LocationGrapheme extends Grapheme {
             'transform-origin': `${offset.x}px ${offset.y}px`,
         }
 
-        this.src = `/params/location/${this.idNumberToKey(id)}.svg`;
+        this.src = `assets/params/location/${this.idNumberToKey(id)}.svg`;
 
         this.offsetX = offset.x;
         this.offsetY = offset.y;

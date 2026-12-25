@@ -1,6 +1,6 @@
 import {Grapheme, SelectionBoundingBox} from './grapheme.model';
 import { GraphemesService } from '../graphemes.service';
-import type handconfSpecType from '../../../../data/paramSpecs/handconf.json';
+import type handconfSpecType from '../../../../assets/params/handconf/spec.json';
 
 export class HandconfGrapheme extends Grapheme {
     private handconfSpec: typeof handconfSpecType;
@@ -45,7 +45,7 @@ export class HandconfGrapheme extends Grapheme {
             'transform-origin': `${offset.x}px ${offset.y}px`,
         }
 
-        this.src = `/params/handconf/${this.idNumberToKey(id)}.svg`;
+        this.src = `assets/params/handconf/${this.idNumberToKey(id)}.svg`;
 
         this.offsetX = offset.x;
         this.offsetY = offset.y;
